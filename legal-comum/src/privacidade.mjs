@@ -134,7 +134,7 @@ const FINALIDADES = {
     resend: ['resend', 'envio dos emails automáticos (confirmações e avisos)'],
   },
   pagamentos: {
-    stripe: ['stripe', 'pagamentos por cartão (os dados do cartão vão directamente para a Stripe)'],
+    stripe: ['stripe', 'pagamentos online (os dados de pagamento vão diretamente para a Stripe)'],
     ifthenpay: ['ifthenpay', 'referências Multibanco e pedidos MB WAY'],
     'mbway-manual': ['sibs', 'pagamento por MB WAY feito por si na sua app; recebemos só a confirmação'],
   },
@@ -320,12 +320,12 @@ export const FRASE_REPOSITORIO_PUBLICO =
 /** Os direitos (RGPD, arts. 15.º a 22.º), o prazo de um mês (art. 12.º, n.º 3) e a reclamação à CNPD (art. 77.º). */
 export const DIREITOS = Object.freeze([
   { nome: 'acesso', descricao: 'saber que dados seus temos e receber uma cópia' },
-  { nome: 'rectificação', descricao: 'corrigir dados errados ou incompletos' },
+  { nome: 'retificação', descricao: 'corrigir dados errados ou incompletos' },
   { nome: 'apagamento', descricao: 'pedir que apaguemos os dados, quando já não sejam precisos' },
   { nome: 'limitação', descricao: 'pedir que deixemos de os usar enquanto se esclarece um pedido' },
   { nome: 'portabilidade', descricao: 'receber os dados que nos deu num formato de uso corrente' },
   { nome: 'oposição', descricao: 'opor-se a um tratamento baseado no nosso interesse legítimo' },
-  { nome: 'retirar o consentimento', descricao: 'a qualquer momento, sem afectar o que foi feito antes' },
+  { nome: 'retirar o consentimento', descricao: 'a qualquer momento, sem afetar o que foi feito antes' },
 ]);
 
 export const CNPD_URL = 'https://www.cnpd.pt/';
@@ -344,7 +344,7 @@ export function direitosHtml({ email, classe = 'direitos' }) {
     '<ul>',
     ...itens,
     '</ul>',
-    `<p>Se achar que o tratamento não cumpre a lei, pode reclamar à Comissão Nacional de Protecção de Dados: <a href="${CNPD_URL}" target="_blank" rel="noopener">cnpd.pt</a>.</p>`,
+    `<p>Se achar que o tratamento não cumpre a lei, pode reclamar à Comissão Nacional de Proteção de Dados: <a href="${CNPD_URL}" target="_blank" rel="noopener">cnpd.pt</a>.</p>`,
     '</div>',
   ].join('\n');
 }
@@ -352,7 +352,7 @@ export function direitosHtml({ email, classe = 'direitos' }) {
 /** Prazos sugeridos, com a razão. */
 export const prazos = Object.freeze({
   pedidosDeContacto: { meses: 12, texto: 'Pedidos de contacto e orçamentos: 12 meses depois da última troca de mensagens.' },
-  encomendas: { anos: 10, texto: 'Encomendas e facturas: 10 anos, por obrigação fiscal (CIVA, art. 52.º).' },
+  encomendas: { anos: 10, texto: 'Encomendas e faturas: 10 anos, por obrigação fiscal (CIVA, art. 52.º).' },
   registosTecnicos: { dias: 90, texto: 'Registos técnicos de acesso ao site: 90 dias.' },
 });
 

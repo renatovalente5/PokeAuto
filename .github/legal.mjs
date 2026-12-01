@@ -75,7 +75,7 @@ function direitosSemEmail() {
     '<div class="direitos" lang="pt">',
     '<p>Pode exercer os seus direitos pelo telefone ou pela morada indicados na caixa de identificação, no topo desta página. Respondemos no prazo de um mês (RGPD, art. 12.º, n.º 3).</p>',
     '<ul>', ...itens, '</ul>',
-    `<p>Se achar que o tratamento não cumpre a lei, pode reclamar à Comissão Nacional de Protecção de Dados: <a href="${CNPD_URL}" target="_blank" rel="noopener">cnpd.pt</a>.</p>`,
+    `<p>Se achar que o tratamento não cumpre a lei, pode reclamar à Comissão Nacional de Proteção de Dados: <a href="${CNPD_URL}" target="_blank" rel="noopener">cnpd.pt</a>.</p>`,
     '</div>',
   ].join('\n');
 }

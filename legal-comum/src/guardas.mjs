@@ -107,7 +107,7 @@ export function verificarIdentificacao(dados = {}, { modo = 'avisar', ecra } = {
   if (!FORMAS.includes(formaJuridica)) {
     problemas.push(problema('formaJuridica', `Forma jurídica por indicar: ${FORMAS.join(', ')}`));
   } else if (formaJuridica === 'sem-actividade') {
-    problemas.push(problema('formaJuridica', 'Actividade por abrir nas Finanças: o site não deve fechar vendas até lá (sem factura: RGIT, art. 123.º)', 'aviso'));
+    problemas.push(problema('formaJuridica', 'Atividade por abrir nas Finanças: o site não deve fechar vendas até lá (sem fatura: RGIT, art. 123.º)', 'aviso'));
   }
 
   if (!validarNif(nif)) problemas.push(problema('nif', 'NIF inválido ou de teste (9 dígitos com dígito de controlo certo)'));
@@ -169,9 +169,9 @@ export function verificarPromocao(promocao = {}, { modo = 'avisar', ecra } = {})
   const tipo = promocao.tipo || 'artigo';
 
   if (!(precoAntes > 0)) problemas.push(problema('precoAntes', 'Preço anterior em falta ou inválido'));
-  if (!(precoAgora > 0)) problemas.push(problema('precoAgora', 'Preço actual em falta ou inválido'));
+  if (!(precoAgora > 0)) problemas.push(problema('precoAgora', 'Preço atual em falta ou inválido'));
   if (precoAntes > 0 && precoAgora > 0 && precoAgora >= precoAntes) {
-    problemas.push(problema('precoAgora', 'O preço actual não é inferior ao preço anterior: não há redução'));
+    problemas.push(problema('precoAgora', 'O preço atual não é inferior ao preço anterior: não há redução'));
   }
   if (!inicio) problemas.push(problema('inicio', 'Promoção sem data de início (DL 70/2007, art. 5.º)'));
   if (!fim) {

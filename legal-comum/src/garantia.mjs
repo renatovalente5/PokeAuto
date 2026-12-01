@@ -20,7 +20,7 @@ export const GARANTIA_COMERCIAL_NOTA =
   'Uma garantia comercial, quando existe, acresce à garantia legal e nunca a reduz nem a substitui.';
 
 export const VARIACOES_DO_FEITO_A_MAO =
-  'As variações naturais do material e do trabalho à mão descrevem-se na ficha de cada peça. Isto não afecta a garantia legal.';
+  'As variações naturais do material e do trabalho à mão descrevem-se na ficha de cada peça. Isto não afeta a garantia legal.';
 
 /**
  * Frases que contrariam a lei ou vendem um direito legal como vantagem. A procura ignora acentos e

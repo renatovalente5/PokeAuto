@@ -159,7 +159,7 @@ export function fachadaMapa({
 export function textoSemCookies({ comMapa = true, textoBotao = 'Carregar o mapa', textoRetirar = 'Deixar de carregar o mapa' } = {}) {
   const base = 'Este site não grava cookies nem lê nada do seu aparelho antes de uma escolha sua, e por isso não tem aviso de cookies.';
   if (!comMapa) return base;
-  return `${base} A única excepção é o mapa: só é carregado dos servidores da Google depois de carregar em «${textoBotao}», e essa escolha fica guardada no seu aparelho (localStorage) até a retirar em «${textoRetirar}».`;
+  return `${base} A única exceção é o mapa: só é carregado dos servidores da Google depois de carregar em «${textoBotao}», e essa escolha fica guardada no seu aparelho (localStorage) até a retirar em «${textoRetirar}».`;
 }
 
 /**

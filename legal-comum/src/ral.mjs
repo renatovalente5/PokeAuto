@@ -258,7 +258,7 @@ const TEXTOS_PT = {
   enquadramento: FRASE_RAL,
   supletivoNacional: 'para quem resida fora das áreas dos outros centros',
   supletivoLocal: 'para quem resida fora da área do centro acima',
-  lista: 'A lista actualizada das entidades está no',
+  lista: 'A lista atualizada das entidades está no',
   portal: 'Portal do Consumidor',
   cec: 'Se vive noutro país da União Europeia, o Centro Europeu do Consumidor do seu país ajuda gratuitamente nos litígios com empresas de outros países:',
   cecLigacao: 'Rede de Centros Europeus do Consumidor',
