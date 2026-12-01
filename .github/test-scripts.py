@@ -362,5 +362,55 @@ certo(len(pagina.split('\n')) == len(hoje.split('\n')) and [b.strip() for _, b i
       'com os dados de hoje, só os dois que já estão vazios (o texto de apresentação e a frase pequena) ganham o hidden', mudou)
 
 
+grupo('prerender.py: o servidor do pré-render aguenta a rajada de pedidos de uma página')
+
+# O Chrome abre uma ligação por ficheiro, todas ao mesmo tempo. O socketserver escuta com uma fila de 5, e no macOS
+# (o ensaio do painel) as que passam da fila levam RESET: perdia-se o data/lavagens.json (ficava no HTML a lista
+# congelada da corrida anterior) ou o data/_dimensoes.json (a fotografia saía no original). 1 dez 2026.
+import socket  # noqa: E402
+import threading  # noqa: E402
+
+
+def rajada(porta, n):
+    barreira = threading.Barrier(n)
+    erros = []
+
+    def uma():
+        try:
+            barreira.wait(timeout=10)
+            s = socket.create_connection(('127.0.0.1', porta), timeout=10)
+            s.sendall(b'GET /data/lavagens.json HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n')
+            dados = b''
+            while True:
+                b = s.recv(65536)
+                if not b:
+                    break
+                dados += b
+            s.close()
+            if not dados.startswith(b'HTTP/1.0 200'):
+                erros.append('resposta %r' % dados[:30])
+        except Exception as e:  # noqa: BLE001 — conta-se o que for: RESET, recusa, tempo
+            erros.append(type(e).__name__)
+    fios = [threading.Thread(target=uma) for _ in range(n)]
+    for f in fios:
+        f.start()
+    for f in fios:
+        f.join()
+    return erros
+
+
+porta_ensaio = prerender.porta_livre()
+servidor = prerender.servir(porta_ensaio)
+try:
+    perdidas = []
+    for _ in range(5):
+        perdidas += rajada(porta_ensaio, 30)
+finally:
+    servidor.shutdown()
+    servidor.server_close()
+certo(not perdidas, 'cinco rajadas de 30 ligações ao mesmo tempo: nenhuma recusada nem cortada (%d perdidas)' % len(perdidas),
+      sorted(set(perdidas)))
+
+
 print('\n%s test-scripts: %d certas, %d falhadas' % ('✗' if falhas else '✓', certas, falhas))
 sys.exit(1 if falhas or not certas else 0)
