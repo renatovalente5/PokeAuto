@@ -8,9 +8,12 @@
 // Nunca: a palavra «aderimos» (a vinculação vem da lei, não de uma adesão) nem a plataforma ODR europeia
 // (revogada a 20 jul 2025 pelo Regulamento (UE) 2024/3228).
 //
-// Fonte da lista: Portal do Consumidor (DGC), «Lista de contactos», actualizada a 2026-10-16 e conferida a
-// 2026-10-22. As áreas (concelhos) vêm dos sítios dos próprios centros, conferidos a 2026-10-22; onde a
-// fonte não enumera concelhos, a entrada diz de onde vem a área.
+// Fonte da lista: Portal do Consumidor (DGC), «Lista de contactos», atualizada a 2026-10-16 e conferida a
+// 2026-10-22 e a 2026-12-09. As áreas (concelhos) vêm dos sítios dos próprios centros, conferidos a 2026-10-22;
+// onde a fonte não enumera concelhos, a entrada diz de onde vem a área.
+//
+// Cada centro sai numa linha «SIGLA — nome (área): sítio». Por isso nem o nome nem a área levam parênteses
+// (1.1.7, a revisão do site da Alup4: o CIAB saía «… (Tribunal Arbitral de Consumo) (Distritos de Braga…)»).
 import { esc, normalizar } from './util.mjs';
 
 export const LISTA_DGC_URL =
@@ -29,8 +32,9 @@ const AML = [
 ];
 
 /**
- * Os 10 centros de competência genérica. Campos: sigla, nome, sitio (o da lista da DGC), area (texto para
- * mostrar), supletivo, concelhos (os que a fonte enumera), fonte e verificado (data em que se conferiu).
+ * Os 10 centros de competência genérica. Campos: sigla, nome, sitio (o da lista da DGC; null quando não responde,
+ * e o centro sai sem ligação), area (texto para mostrar), supletivo, concelhos (os que a fonte enumera), fonte e
+ * verificado (data em que se conferiu).
  */
 export const CENTROS = Object.freeze([
   {
@@ -77,7 +81,8 @@ export const CENTROS = Object.freeze([
   },
   {
     sigla: 'CIAB',
-    nome: 'Centro de Informação, Mediação e Arbitragem de Consumo (Tribunal Arbitral de Consumo)',
+    // a lista da DGC acrescenta «(Tribunal Arbitral de Consumo)» ao nome; fica de fora, para a área ser o único parêntese
+    nome: 'Centro de Informação, Mediação e Arbitragem de Consumo',
     sitio: 'https://ciab.pt/',
     area: 'Distritos de Braga e Viana do Castelo e Alto Tâmega e Barroso',
     supletivo: false,
@@ -147,7 +152,7 @@ export const CENTROS = Object.freeze([
   {
     sigla: 'CIMARA',
     nome: 'Centro de Informação, Mediação e Arbitragem de Consumo da Região Açores',
-    sitio: 'https://ocimara.pt/',
+    sitio: null,
     area: 'Região Autónoma dos Açores',
     supletivo: false,
     concelhos: [
@@ -155,14 +160,14 @@ export const CENTROS = Object.freeze([
       'Nordeste', 'Ponta Delgada', 'Povoação', 'Praia da Vitória', 'Ribeira Grande', 'Santa Cruz da Graciosa',
       'Santa Cruz das Flores', 'São Roque do Pico', 'Velas', 'Vila do Porto', 'Vila Franca do Campo',
     ],
-    fonte: 'Lista da DGC; os 19 concelhos são os da Região Autónoma. O sítio ocimara.pt não respondia a 8 out nem a 22 out 2026',
-    verificado: '2026-10-22 (lista); sítio por confirmar',
+    fonte: 'Lista da DGC; os 19 concelhos são os da Região Autónoma. O sítio da lista (ocimara.pt, o mesmo na lista atualizada a 2026-10-16 e conferida a 2026-12-09) não respondia a 8 out, 22 out nem 9 dez 2026: o centro sai sem ligação',
+    verificado: '2026-12-09 (lista); sítio sem resposta',
   },
   {
     sigla: 'CAUAL',
     nome: 'Centro de Arbitragem da Universidade Autónoma de Lisboa',
     sitio: 'https://arbitragem.grupoautonoma.pt/',
-    area: 'Lisboa (Universidade Autónoma)',
+    area: 'Lisboa',
     supletivo: false,
     concelhos: [],
     fonte: 'Lista da DGC (arbitragem.autonoma.pt redirecciona para arbitragem.grupoautonoma.pt); área territorial por confirmar — não entra no mapa dos concelhos',
@@ -170,22 +175,23 @@ export const CENTROS = Object.freeze([
   },
 ]);
 
-/** Os centros sectoriais, opcionais: seguros e viagens. */
+/** Os centros setoriais, opcionais: seguros e viagens. */
 export const CENTROS_SECTORIAIS = Object.freeze([
   {
     sigla: 'CIMPAS',
     nome: 'Centro de Informação, Mediação e Arbitragem de Seguros',
     sitio: 'https://www.cimpas.pt/',
-    area: 'Seguros (sectorial)',
+    area: 'setor dos seguros',
     sector: 'seguros',
     fonte: 'Lista da DGC, conferida a 2026-10-22',
     verificado: '2026-10-22',
   },
   {
     sigla: 'APAVT',
-    nome: 'Provedor do Cliente das Agências de Viagens e Turismo (Provedor da APAVT)',
+    // a lista da DGC chama-lhe também «Provedor da APAVT»: a sigla já o diz
+    nome: 'Provedor do Cliente das Agências de Viagens e Turismo',
     sitio: 'https://provedor.apavtnet.pt/',
-    area: 'Viagens e turismo (sectorial)',
+    area: 'setor das viagens e turismo',
     sector: 'viagens',
     fonte: 'Lista da DGC, conferida a 2026-10-22',
     verificado: '2026-10-22',
@@ -300,13 +306,29 @@ function sitioLegivel(sitio) {
   return sitio.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 }
 
+// Um centro por linha: «SIGLA — nome (área): sítio». Sem sítio (o CIMARA), a linha acaba na área.
+function linhaHtml(c, area) {
+  const ligacao = c.sitio ? `: <a href="${esc(c.sitio)}" target="_blank" rel="noopener">${esc(sitioLegivel(c.sitio))}</a>` : '';
+  return `<li><strong>${esc(c.sigla)}</strong> — ${esc(c.nome)} (${esc(area)})${ligacao}</li>`;
+}
+
+const linhaTexto = (c, area) => `- ${c.sigla} — ${c.nome} (${area})${c.sitio ? `: ${c.sitio}` : ''}`;
+
+function setorial(sigla) {
+  const c = porSigla(sigla, CENTROS_SECTORIAIS);
+  if (!c) throw new Error(`Centro setorial desconhecido: ${sigla} (usa CIMPAS ou APAVT)`);
+  return c;
+}
+
+const areaDaLinha = (t, { centro, nota }) => (nota === 'nacional' ? t.supletivoNacional : nota === 'local' ? t.supletivoLocal : centro.area);
+
 /**
  * O bloco de HTML para a página de litígios, o rodapé ou os termos.
  * @param {object} [opcoes]
  * @param {'nacional'|'local'} [opcoes.ambito='nacional'] nacional: os 10 centros; local: o(s) da zona + o CNIACC
  * @param {string[]} [opcoes.concelhos] no âmbito local, os concelhos do negócio (lança erro se um for desconhecido)
- * @param {string[]} [opcoes.centros] no âmbito local, as siglas directamente (em vez dos concelhos)
- * @param {string[]} [opcoes.extra] sectoriais a juntar: 'CIMPAS', 'APAVT'
+ * @param {string[]} [opcoes.centros] no âmbito local, as siglas diretamente (em vez dos concelhos)
+ * @param {string[]} [opcoes.extra] setoriais a juntar: 'CIMPAS', 'APAVT'
  * @param {string} [opcoes.lingua='pt'] o atributo lang; os textos são em português salvo se passares `textos`
  * @param {boolean} [opcoes.comCec=false] junta a nota do Centro Europeu do Consumidor (clientes de fora)
  * @param {Partial<typeof TEXTOS_PT>} [opcoes.textos] para traduzir os textos de enquadramento
@@ -317,18 +339,9 @@ export function ralHtml({ ambito = 'nacional', concelhos = [], centros, extra = 
   if (ambito !== 'nacional' && ambito !== 'local') throw new Error(`Âmbito desconhecido: ${ambito} (usa 'nacional' ou 'local')`);
   const t = { ...TEXTOS_PT, ...textos };
   const escolhidos = escolherCentros({ ambito, concelhos, centros });
-  const sectoriais = extra.map((sigla) => {
-    const c = porSigla(sigla, CENTROS_SECTORIAIS);
-    if (!c) throw new Error(`Centro sectorial desconhecido: ${sigla} (usa CIMPAS ou APAVT)`);
-    return c;
-  });
-  const itens = escolhidos.map(({ centro, nota }) => {
-    const area = nota === 'nacional' ? t.supletivoNacional : nota === 'local' ? t.supletivoLocal : centro.area;
-    return `<li><strong>${esc(centro.sigla)}</strong> — ${esc(centro.nome)} (${esc(area)}): <a href="${esc(centro.sitio)}" target="_blank" rel="noopener">${esc(sitioLegivel(centro.sitio))}</a></li>`;
-  });
-  for (const c of sectoriais) {
-    itens.push(`<li><strong>${esc(c.sigla)}</strong> — ${esc(c.nome)} (${esc(c.area)}): <a href="${esc(c.sitio)}" target="_blank" rel="noopener">${esc(sitioLegivel(c.sitio))}</a></li>`);
-  }
+  const setoriais = extra.map(setorial);
+  const itens = escolhidos.map((e) => linhaHtml(e.centro, areaDaLinha(t, e)));
+  for (const c of setoriais) itens.push(linhaHtml(c, c.area));
   const partes = [
     `<div class="${esc(classe)}" lang="${esc(lingua)}">`,
     `<p>${esc(t.enquadramento)}</p>`,
@@ -351,14 +364,10 @@ export function ralTexto({ ambito = 'nacional', concelhos = [], centros, extra =
   const t = { ...TEXTOS_PT, ...textos };
   const escolhidos = escolherCentros({ ambito, concelhos, centros });
   const linhas = [t.enquadramento];
-  for (const { centro, nota } of escolhidos) {
-    const area = nota === 'nacional' ? t.supletivoNacional : nota === 'local' ? t.supletivoLocal : centro.area;
-    linhas.push(`- ${centro.sigla} — ${centro.nome} (${area}): ${centro.sitio}`);
-  }
+  for (const e of escolhidos) linhas.push(linhaTexto(e.centro, areaDaLinha(t, e)));
   for (const sigla of extra) {
-    const c = porSigla(sigla, CENTROS_SECTORIAIS);
-    if (!c) throw new Error(`Centro sectorial desconhecido: ${sigla} (usa CIMPAS ou APAVT)`);
-    linhas.push(`- ${c.sigla} — ${c.nome} (${c.area}): ${c.sitio}`);
+    const c = setorial(sigla);
+    linhas.push(linhaTexto(c, c.area));
   }
   linhas.push(`${t.lista} ${t.portal}: ${LISTA_DGC_URL}`);
   return linhas.join('\n');
