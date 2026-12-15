@@ -32,9 +32,11 @@ on:
 
 permissions: {}
 
+# Uma publicação nova cancela a que está a correr, MENOS a corrida que um pré-render FALHADO cria (os jobs dela
+# saltam): essa cancelaria a do push do mesmo commit, e o que se gravou não ia para o ar (com o Pages ia).
 concurrency:
   group: publicar
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
 
 jobs:
   construir:
