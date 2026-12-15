@@ -57,13 +57,12 @@ const NO_CI = process.env.GITHUB_ACTIONS === 'true';
 export const CORES_LIVRO = Object.freeze({ cor: '#0B0B0D', fundo: '#F5B921' });
 
 /* Quem recebe mesmo dados a propósito deste site (a tabela da privacidade):
-   o GitHub Pages aloja-o; o mapa é da Google e só carrega ao clique; o
-   WhatsApp e o Instagram são da Meta. A Cloudflare só faz o DNS do domínio,
-   sem tráfego de visitantes, e por isso não entra; não há email de terceiros,
-   analytics, pagamentos nem formulários. */
+   a Cloudflare aloja-o (desde 14 dez 2026) e faz o DNS do domínio; o mapa é
+   da Google e só carrega ao clique; o WhatsApp e o Instagram são da Meta. Não
+   há email de terceiros, analytics, pagamentos nem formulários. */
 export function destinatariosDe(site) {
   const c = site.contactos || {};
-  return { alojamento: 'github-pages', mapas: 'google', whatsapp: true, instagram: Boolean(c.instagram_url), facebookPage: Boolean(c.facebook_url) };
+  return { alojamento: 'cloudflare', dns: 'cloudflare', mapas: 'google', whatsapp: true, instagram: Boolean(c.instagram_url), facebookPage: Boolean(c.facebook_url) };
 }
 
 /* Sem email não há direitosHtml (a biblioteca exige-o): o mesmo bloco, com os
