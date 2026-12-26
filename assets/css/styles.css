@@ -362,7 +362,7 @@ body.menu-aberto .menu { display: flex; }
 
 
 /* ================================================================= RODAPÉ */
-.rodape { background: var(--carbono); border-top: 1px solid var(--aco); padding-block: clamp(2.4rem, 5vw, 3.4rem) 1.6rem; }
+.rodape { background: var(--carbono); border-top: 1px solid var(--aco); padding-top: clamp(2.4rem, 5vw, 3.4rem); }
 .rodape__topo { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2rem; }
 .rodape__logo { height: 76px; width: auto; margin-bottom: .9rem; }
 .rodape h4 { font-size: 1.06rem; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .7rem; }
@@ -894,6 +894,7 @@ body:has(#cookies:not([hidden])) .wa-flutua { display: none; }
 .rodape__barra { display: flex; flex-wrap: wrap; align-items: center;
   justify-content: space-between; gap: .6rem 1.4rem; }
 .rodape__barra .rodape__copy { margin: 0; order: 0; }
+.assinatura-rd { margin-top: 1.6rem; color: var(--legenda); font-size: .8rem; }
 .rodape__barra .rodape__links { margin: 0; justify-content: flex-end; }
 
 @media (max-width: 860px) {
@@ -1256,3 +1257,19 @@ body:has(#cookies:not([hidden])) .wa-flutua { display: none; }
 /* O email nos contactos só existe quando está no painel: vazio, o texto fica
    com hidden e o item inteiro (ícone incluído) sai. */
 .contacto-item--email:has([data-site="contactos.email"][hidden]) { display: none; }
+
+/* ——— assinatura-r-digital 1.2.0: vem de ~/Websites/_ferramentas/assinatura-r-digital; atualiza-se com o instalar.mjs de lá ——— */
+/* A cor e o tamanho das letras são os do «©» de cada site: dão-se em .assinatura-rd, na folha dele. O fundo é um véu por cima da cor do rodapé. */
+.assinatura-rd { display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); text-transform: none; white-space: nowrap; background: rgb(0 0 0 / .05); background: color-mix(in srgb, currentColor 9%, transparent); }
+.assinatura-rd--escuro { background: rgb(0 0 0 / .22); }
+.assinatura-rd--preto { background: rgb(255 255 255 / .08); }
+.assinatura-rd.assinatura-rd .assinatura-rd__ligacao { display: inline-flex; align-items: baseline; column-gap: .5em; min-height: 48px; margin: 0; padding: 0 16px; color: inherit; font: inherit; line-height: 1.4; letter-spacing: inherit; text-decoration: none; }
+.assinatura-rd.assinatura-rd .assinatura-rd__logotipo { flex: none; width: 76.4px; height: 16px; margin: 15px 0 0; overflow: visible; color: inherit; }
+.assinatura-rd.assinatura-rd .assinatura-rd__ligacao:focus-visible { outline-offset: -6px; }
+/* só no iPhone, posta pelo assinatura.js: a cor da faixa segue por trás da barra do Safari */
+.assinatura-rd { isolation: isolate; }
+.assinatura-rd.assinatura-rd .assinatura-rd__ligacao { position: relative; z-index: 1; } /* as letras ficam por cima da tira */
+.assinatura-rd__tira { position: fixed; right: 0; bottom: 0; left: 0; height: 8px; visibility: hidden; pointer-events: none; }
+@media print { .assinatura-rd__tira { display: none; } }
+@media (hover: hover) { .assinatura-rd .assinatura-rd__ligacao:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; } }
+/* ——— fim da assinatura-r-digital ——— */
