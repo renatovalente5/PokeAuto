@@ -1259,7 +1259,7 @@ body:has(#cookies:not([hidden])) .wa-flutua { display: none; }
    com hidden e o item inteiro (ícone incluído) sai. */
 .contacto-item--email:has([data-site="contactos.email"][hidden]) { display: none; }
 
-/* ——— assinatura-r-digital 1.3.0: vem de ~/Websites/_ferramentas/assinatura-r-digital; atualiza-se com o instalar.mjs de lá ——— */
+/* ——— assinatura-r-digital 1.3.1: vem de ~/Websites/_ferramentas/assinatura-r-digital; atualiza-se com o instalar.mjs de lá ——— */
 /* A cor e o tamanho das letras são os do «©» de cada site: dão-se em .assinatura-rd, na folha dele. O fundo é um véu por cima da cor do rodapé. */
 .assinatura-rd { display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); text-transform: none; white-space: nowrap; background: rgb(0 0 0 / .05); background: color-mix(in srgb, currentColor 9%, transparent); }
 .assinatura-rd--escuro { background: rgb(0 0 0 / .22); }

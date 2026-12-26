@@ -1463,7 +1463,7 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
   revelar();
 })();
 
-/* ——— assinatura-r-digital 1.3.0: vem de ~/Websites/_ferramentas/assinatura-r-digital; atualiza-se com o instalar.mjs de lá ——— */
+/* ——— assinatura-r-digital 1.3.1: vem de ~/Websites/_ferramentas/assinatura-r-digital; atualiza-se com o instalar.mjs de lá ——— */
 /* No iPhone, por trás da barra do Safari via-se a cor da página, e a faixa parecia cortada. O Safari pinta essa zona com a cor do que estiver fixo no
    fundo do ecrã, mas não a lê enquanto a página ressalta no fim: por isso a cor entra mal o rodapé lá chega, numa tira de 12 px, e já está certa quando
    a faixa aparece. Por baixo da faixa vai mais um bocado da mesma cor, que só se vê no ressalto. Noutros programas do iPhone, sem essa zona, a tira só
@@ -1497,7 +1497,7 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
     // a faixa tem de fechar a página, de lado a lado. No Safari a tira entra já com 48 px de rodapé: com menos, via-se por baixo dos cantos redondos
     var f = faixa.getBoundingClientRect(), chao = rodape.getBoundingClientRect().top, c,
       fecha = f.bottom + scrollY >= html.scrollHeight - 1 && f.width >= html.clientWidth - 1,
-      quer = fecha && (cedo ? chao - pressa * 120 : f.top) <= innerHeight - (cedo ? 48 : 12) + .5;
+      quer = fecha && (posta && pressa > 0 || (cedo ? chao - pressa * 120 : f.top) <= innerHeight - (cedo ? 48 : 12) + .5); // depois de entrar, fica enquanto a página descer: há notícias mal medidas, e a cor piscava
     if (fecha === fechada && quer === posta) return;
     c = fecha ? cor() : '';
     cauda.style.color = c; cauda.style.display = c ? 'block' : 'none'; // a cauda está sempre posta: a meio de um impulso, o Safari já não a mostrava a tempo
@@ -1518,7 +1518,7 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
   addEventListener('scroll', function () {
     var t = performance.now(), v = (scrollY - onde) / Math.max(16, Math.min(t - quando, 100));
     onde = scrollY; quando = t;
-    if (dedo) corre(t - largou < 200 ? Math.max(v, impulso) : v); else ver();
+    if (dedo && v) corre(t - largou < 200 ? Math.max(v, impulso) : v); else ver();
   }, { passive: true });
   if (cedo) ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (nome, i) {
     addEventListener(nome, function (e) {
