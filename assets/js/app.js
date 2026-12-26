@@ -1463,17 +1463,21 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
   revelar();
 })();
 
-/* ——— assinatura-r-digital 1.2.0: vem de ~/Websites/_ferramentas/assinatura-r-digital; atualiza-se com o instalar.mjs de lá ——— */
+/* ——— assinatura-r-digital 1.3.0: vem de ~/Websites/_ferramentas/assinatura-r-digital; atualiza-se com o instalar.mjs de lá ——— */
 /* No iPhone, por trás da barra do Safari via-se a cor da página, e a faixa parecia cortada. O Safari pinta essa zona com a cor do que estiver fixo no
-   fundo do ecrã: quando a faixa lá chega, aparece dentro dela uma tira de 8 px da mesma cor, por baixo das letras, que não se nota, e a faixa segue
-   até ao fim. O fundo da página não se muda, porque o Safari usa-o também na faixa da hora. Num rodapé em cartão, com margem aos lados, não faz nada.
-   Em todos os aparelhos, o <html> tem a classe assinatura-rd-vista enquanto a faixa está no ecrã: o que o site tiver preso ao fundo (WhatsApp, voltar ao
-   topo) desvia-se dela com uma regra na folha dele. O ponto e vírgula do princípio separa-o do que o site tiver antes. */
+   fundo do ecrã, mas não a lê enquanto a página ressalta no fim: por isso a cor entra mal o rodapé lá chega, numa tira de 12 px, e já está certa quando
+   a faixa aparece. Por baixo da faixa vai mais um bocado da mesma cor, que só se vê no ressalto. Noutros programas do iPhone, sem essa zona, a tira só
+   entra quando a faixa a tapa. O fundo da página não se muda, porque o Safari usa-o também na faixa da hora. Num rodapé em cartão não faz nada.
+   Em todos os aparelhos, o <html> tem a classe assinatura-rd-rodape enquanto o rodapé está no ecrã, e assinatura-rd-vista enquanto está a faixa: com a
+   primeira sai a barra de compra, com a segunda desviam-se os botões. O ponto e vírgula do princípio separa-o do que o site tiver antes. */
 ;(function () {
-  var faixa = document.querySelector('.assinatura-rd'), tira, espera = false;
+  var html = document.documentElement, faixa = document.querySelector('.assinatura-rd'), rodape, cedo, tira, cauda, fechada = false, posta = false, pressa = 0, toques, dedo, onde = 0, quando = 0, impulso = 0, largou = 0, calma;
   if (!faixa || !window.IntersectionObserver) return;
-  new IntersectionObserver(function (es) { document.documentElement.classList.toggle('assinatura-rd-vista', es[es.length - 1].isIntersecting); }).observe(faixa);
+  rodape = faixa.closest('footer') || faixa;
+  function diz(quem, classe) { new IntersectionObserver(function (es) { html.classList.toggle(classe, es[es.length - 1].isIntersecting); }).observe(quem); }
+  diz(rodape, 'assinatura-rd-rodape'); diz(faixa, 'assinatura-rd-vista');
   if (!window.CSS || !CSS.supports('-webkit-touch-callout', 'none')) return;
+  cedo = /iPhone.+Version\/(2[6-9]|[3-9]\d)\./.test(navigator.userAgent); // o Safari com a barra por cima da página: desde o iOS 26
   // a cor da faixa tal como se vê: o véu dela por cima do que tiver atrás
   function cor() {
     var soma = [0, 0, 0], falta = 1, e, c, n, k, i;
@@ -1487,29 +1491,49 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
     }
     return 'rgb(' + soma.map(Math.round).join(', ') + ')';
   }
-  // o que está fixo no ecrã e a esbater-se: a barrinha das propostas, o aviso dos cookies, o botão do WhatsApp
-  function aSair() {
-    return (document.getAnimations ? document.getAnimations() : []).filter(function (a) {
-      return a.transitionProperty && a.playState === 'running' && a.effect && a.effect.target && getComputedStyle(a.effect.target).position === 'fixed';
-    });
+  // entra na página e sai dela (display), e não só da vista: o Safari só torna a ler quando uma peça fixa entra ou sai
+  function por(c) { tira.style.backgroundColor = c; tira.style.display = c ? 'block' : 'none'; }
+  function ver() {
+    // a faixa tem de fechar a página, de lado a lado. No Safari a tira entra já com 48 px de rodapé: com menos, via-se por baixo dos cantos redondos
+    var f = faixa.getBoundingClientRect(), chao = rodape.getBoundingClientRect().top, c,
+      fecha = f.bottom + scrollY >= html.scrollHeight - 1 && f.width >= html.clientWidth - 1,
+      quer = fecha && (cedo ? chao - pressa * 120 : f.top) <= innerHeight - (cedo ? 48 : 12) + .5;
+    if (fecha === fechada && quer === posta) return;
+    c = fecha ? cor() : '';
+    cauda.style.color = c; cauda.style.display = c ? 'block' : 'none'; // a cauda está sempre posta: a meio de um impulso, o Safari já não a mostrava a tempo
+    if (quer !== posta) {
+      html.classList.toggle('assinatura-rd-rodape', quer || chao < innerHeight); // já, e não quando o observador avisar: a barra de compra tem de largar o sítio antes de o Safari ler
+      por(quer ? c : '');
+    }
+    fechada = fecha; posta = quer;
   }
-  function entrar() {
-    var saem = aSair();
-    if (!saem.length) { espera = false; ver(true); return; }
-    Promise.all(saem.map(function (a) { return a.finished.catch(function () {}); })).then(function () { requestAnimationFrame(entrar); });
-  }
-  function ver(agora) {
-    // a faixa cobre a tira e fecha a página. Não se pergunta se ela chega ao fundo do ecrã: no regresso do ressalto ainda não chegou, e a cor piscava
-    var f = faixa.getBoundingClientRect(), t = tira.getBoundingClientRect(),
-      quer = f.top <= t.top + .5 && f.bottom + scrollY >= document.documentElement.scrollHeight - 1 && f.width >= t.width - 1;
-    if (quer === (tira.style.visibility === 'visible')) return;
-    // para entrar, espera dois desenhos do ecrã e que saia o que se está a esbater: com a sombra dele por cima, o Safari ficava na cor da página e não relia
-    if (quer && agora !== true) { if (!espera) { espera = true; requestAnimationFrame(function () { requestAnimationFrame(entrar); }); } return; }
-    if (quer) tira.style.backgroundColor = cor();
-    tira.style.visibility = quer ? 'visible' : '';
-  }
-  tira = document.createElement('i'); tira.className = 'assinatura-rd__tira'; tira.setAttribute('aria-hidden', 'true'); faixa.appendChild(tira);
-  new IntersectionObserver(ver, { threshold: [0, .2, .4, .6, .8, 1] }).observe(faixa);
-  addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver);
+  function peca(nome) { var e = document.createElement('i'); e.className = 'assinatura-rd__' + nome; e.setAttribute('aria-hidden', 'true'); return faixa.appendChild(e); }
+  tira = peca('tira'); cauda = peca('cauda'); por(''); cauda.style.display = 'none';
+  new IntersectionObserver(ver, { threshold: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1] }).observe(rodape);
+  addEventListener('resize', ver);
+  // Enquanto encolhe a barra dele, o Safari só diz por onde vai a página de 100 em 100 ms. Num rodapé curto, com um impulso forte, a primeira notícia já
+  // vinha do ressalto, tarde demais para ele ler. Por isso conta-se com a pressa do dedo, em px por ms: se o rodapé lá chega antes da notícia seguinte,
+  // a cor entra já. Se afinal a página parar antes, sai. Logo depois de levantar o dedo vale a pressa dele: as primeiras notícias ainda vêm atrasadas
+  function corre(v) { pressa = Math.max(0, Math.min(v, 12)); ver(); clearTimeout(calma); calma = setTimeout(function () { pressa = 0; if (!toques) dedo = false; ver(); }, 200); }
+  addEventListener('scroll', function () {
+    var t = performance.now(), v = (scrollY - onde) / Math.max(16, Math.min(t - quando, 100));
+    onde = scrollY; quando = t;
+    if (dedo) corre(t - largou < 200 ? Math.max(v, impulso) : v); else ver();
+  }, { passive: true });
+  if (cedo) ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (nome, i) {
+    addEventListener(nome, function (e) {
+      var a;
+      if (i < 1) { toques = []; dedo = true; impulso = 0; }
+      if (i < 2) { toques = (toques || []).concat([[e.timeStamp, e.touches[0].screenY]]).slice(-4); return; }
+      a = toques; toques = null; largou = performance.now();
+      if (i < 3 && a && a[1]) impulso = (a[0][1] - a[a.length - 1][1]) / Math.max(16, e.timeStamp - a[0][0]);
+      dedo = impulso > .3; // um toque num link não é impulso: o salto que se segue é da própria página
+      if (dedo) corre(impulso);
+    }, { passive: true });
+  });
+  // acabou de sair o que estava fixo por cima (a barra de compra, o aviso dos cookies): a tira torna a entrar, para o Safari a ler
+  addEventListener('transitionend', function (e) {
+    if (posta && e.target.nodeType === 1 && getComputedStyle(e.target).position === 'fixed') { por(''); tira.getBoundingClientRect(); por(cor()); }
+  });
 })();
 /* ——— fim da assinatura-r-digital ——— */
