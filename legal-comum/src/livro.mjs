@@ -70,6 +70,11 @@ export function iconeLivro({ classe = 'lr-icone' } = {}) {
   );
 }
 
+/** O que o leitor de ecrã diz de uma ligação que abre noutra janela, na língua da página. */
+const NOVA_JANELA = Object.freeze({
+  pt: 'abre numa nova janela', en: 'opens in a new window', fr: 's’ouvre dans une nouvelle fenêtre', es: 'se abre en una ventana nueva',
+});
+
 /**
  * A ligação ao Livro de Reclamações Electrónico.
  * @param {object} [opcoes]
@@ -82,7 +87,7 @@ export function iconeLivro({ classe = 'lr-icone' } = {}) {
  * @param {'vermelho'|'azul'|'preto'|'branco'} [opcoes.cor] acrescenta a classe modificadora «<classe>--<cor>»
  *   (o CSS de livroCss traz as quatro); para outras cores, passa-as a livroCss
  * @param {boolean} [opcoes.icone] com o ícone (sim no botão, não no texto)
- * @param {string} [opcoes.lingua='pt'] valor do atributo lang
+ * @param {string} [opcoes.lingua='pt'] valor do atributo lang, e a língua do aviso da nova janela
  * @returns {string} HTML de um <a> com target="_blank" e rel="noopener"
  */
 export function livroReclamacoes({
@@ -103,7 +108,7 @@ export function livroReclamacoes({
   const base = classe || { discreto: 'lr-discreto', botao: 'lr-botao', texto: 'lr-texto' }[variante];
   const classes = cor ? `${base} ${base}--${cor}` : base;
   const comIcone = icone ?? variante !== 'texto';
-  const novaJanela = '<span class="lr-sr"> (abre numa nova janela)</span>';
+  const novaJanela = `<span class="lr-sr"> (${NOVA_JANELA[String(lingua).slice(0, 2).toLowerCase()] || NOVA_JANELA.pt})</span>`;
   const atributos = `class="${esc(classes)}" href="${esc(href)}" target="_blank" rel="noopener" lang="${esc(lingua)}"`;
   if (variante === 'discreto') {
     return `<a ${atributos}>${comIcone ? iconeLivro() : ''}<span>${esc(texto)}</span>${novaJanela}</a>`;

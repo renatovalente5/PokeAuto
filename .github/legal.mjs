@@ -43,7 +43,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   VERSAO, esc, livroReclamacoes, livroCss, notaChamada, destinatariosHtml, frasesPrivacidade,
-  direitosHtml, DIREITOS, CNPD_URL, verificarIdentificacao, verificarProduto, verificarPromocao, paraNumero,
+  correioDe, direitosHtml, DIREITOS, CNPD_URL, verificarIdentificacao, verificarProduto, verificarPromocao, paraNumero,
 } from '../legal-comum/index.mjs';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,11 +58,12 @@ export const CORES_LIVRO = Object.freeze({ cor: '#0B0B0D', fundo: '#F5B921' });
 
 /* Quem recebe mesmo dados a propósito deste site (a tabela da privacidade):
    a Cloudflare aloja-o (desde 14 dez 2026) e faz o DNS do domínio; o mapa é
-   da Google e só carrega ao clique; o WhatsApp e o Instagram são da Meta. Não
-   há email de terceiros, analytics, pagamentos nem formulários. */
+   da Google e só carrega ao clique; o WhatsApp e o Instagram são da Meta; a
+   caixa do email é a do domínio do endereço; e a R-Digital mantém o site. Não
+   há analytics de terceiros, pagamentos nem formulários. */
 export function destinatariosDe(site) {
   const c = site.contactos || {};
-  return { alojamento: 'cloudflare', dns: 'cloudflare', mapas: 'google', whatsapp: true, instagram: Boolean(c.instagram_url), facebookPage: Boolean(c.facebook_url) };
+  return { alojamento: 'cloudflare', dns: 'cloudflare', mapas: 'google', whatsapp: true, instagram: Boolean(c.instagram_url), facebookPage: Boolean(c.facebook_url), email: correioDe(String(c.email ?? '').trim()) || undefined, manutencao: { nome: 'R-Digital' } };
 }
 
 /* Sem email não há direitosHtml (a biblioteca exige-o): o mesmo bloco, com os

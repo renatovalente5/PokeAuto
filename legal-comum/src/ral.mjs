@@ -14,6 +14,9 @@
 //
 // Cada centro sai numa linha «SIGLA — nome (área): sítio». Por isso nem o nome nem a área levam parênteses
 // (1.1.7, a revisão do site da Alup4: o CIAB saía «… (Tribunal Arbitral de Consumo) (Distritos de Braga…)»).
+// No âmbito local, a nota do CNIACC conta os centros que ficam acima dele (1.1.8): «da área do centro acima» com um,
+// «das áreas dos centros acima» com mais; sem nenhum (Leiria, Aveiro: a zona não tem centro regional e o CNIACC é o
+// dela) a linha fica só com o nome e o sítio.
 import { esc, normalizar } from './util.mjs';
 
 export const LISTA_DGC_URL =
@@ -264,6 +267,7 @@ const TEXTOS_PT = {
   enquadramento: FRASE_RAL,
   supletivoNacional: 'para quem resida fora das áreas dos outros centros',
   supletivoLocal: 'para quem resida fora da área do centro acima',
+  supletivoLocalVarios: 'para quem resida fora das áreas dos centros acima',
   lista: 'A lista atualizada das entidades está no',
   portal: 'Portal do Consumidor',
   cec: 'Se vive noutro país da União Europeia, o Centro Europeu do Consumidor do seu país ajuda gratuitamente nos litígios com empresas de outros países:',
@@ -299,20 +303,22 @@ function escolherCentros({ ambito, concelhos, centros }) {
     }
   }
   const semSupletivo = escolhidos.filter((e) => !e.centro.supletivo);
-  return semSupletivo.concat([{ centro: supletivo, nota: 'local' }]);
+  const nota = semSupletivo.length === 0 ? 'sozinho' : semSupletivo.length === 1 ? 'local' : 'localVarios';
+  return semSupletivo.concat([{ centro: supletivo, nota }]);
 }
 
 function sitioLegivel(sitio) {
   return sitio.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 }
 
-// Um centro por linha: «SIGLA — nome (área): sítio». Sem sítio (o CIMARA), a linha acaba na área.
+// Um centro por linha: «SIGLA — nome (área): sítio». Sem sítio (o CIMARA), a linha acaba na área; sem área (o CNIACC
+// sozinho no âmbito local), o nome segue para o sítio.
 function linhaHtml(c, area) {
   const ligacao = c.sitio ? `: <a href="${esc(c.sitio)}" target="_blank" rel="noopener">${esc(sitioLegivel(c.sitio))}</a>` : '';
-  return `<li><strong>${esc(c.sigla)}</strong> — ${esc(c.nome)} (${esc(area)})${ligacao}</li>`;
+  return `<li><strong>${esc(c.sigla)}</strong> — ${esc(c.nome)}${area ? ` (${esc(area)})` : ''}${ligacao}</li>`;
 }
 
-const linhaTexto = (c, area) => `- ${c.sigla} — ${c.nome} (${area})${c.sitio ? `: ${c.sitio}` : ''}`;
+const linhaTexto = (c, area) => `- ${c.sigla} — ${c.nome}${area ? ` (${area})` : ''}${c.sitio ? `: ${c.sitio}` : ''}`;
 
 function setorial(sigla) {
   const c = porSigla(sigla, CENTROS_SECTORIAIS);
@@ -320,12 +326,21 @@ function setorial(sigla) {
   return c;
 }
 
-const areaDaLinha = (t, { centro, nota }) => (nota === 'nacional' ? t.supletivoNacional : nota === 'local' ? t.supletivoLocal : centro.area);
+// O que vai entre parênteses. Quem traduziu só a nota do singular (supletivoLocal, como a Franja Kids) e não a do
+// plural continua a ver a sua tradução: melhor do que português numa página noutra língua.
+function areaDaLinha(t, textos, { centro, nota }) {
+  if (nota === 'nacional') return t.supletivoNacional;
+  if (nota === 'local') return t.supletivoLocal;
+  if (nota === 'localVarios') return textos.supletivoLocal && !textos.supletivoLocalVarios ? textos.supletivoLocal : t.supletivoLocalVarios;
+  if (nota === 'sozinho') return null;
+  return centro.area;
+}
 
 /**
  * O bloco de HTML para a página de litígios, o rodapé ou os termos.
  * @param {object} [opcoes]
- * @param {'nacional'|'local'} [opcoes.ambito='nacional'] nacional: os 10 centros; local: o(s) da zona + o CNIACC
+ * @param {'nacional'|'local'} [opcoes.ambito='nacional'] nacional: os 10 centros; local: o(s) da zona + o CNIACC (a nota
+ *   dele no singular ou no plural, conforme os centros acima; sem nota quando a zona não tem centro regional)
  * @param {string[]} [opcoes.concelhos] no âmbito local, os concelhos do negócio (lança erro se um for desconhecido)
  * @param {string[]} [opcoes.centros] no âmbito local, as siglas diretamente (em vez dos concelhos)
  * @param {string[]} [opcoes.extra] setoriais a juntar: 'CIMPAS', 'APAVT'
@@ -340,7 +355,7 @@ export function ralHtml({ ambito = 'nacional', concelhos = [], centros, extra = 
   const t = { ...TEXTOS_PT, ...textos };
   const escolhidos = escolherCentros({ ambito, concelhos, centros });
   const setoriais = extra.map(setorial);
-  const itens = escolhidos.map((e) => linhaHtml(e.centro, areaDaLinha(t, e)));
+  const itens = escolhidos.map((e) => linhaHtml(e.centro, areaDaLinha(t, textos, e)));
   for (const c of setoriais) itens.push(linhaHtml(c, c.area));
   const partes = [
     `<div class="${esc(classe)}" lang="${esc(lingua)}">`,
@@ -364,7 +379,7 @@ export function ralTexto({ ambito = 'nacional', concelhos = [], centros, extra =
   const t = { ...TEXTOS_PT, ...textos };
   const escolhidos = escolherCentros({ ambito, concelhos, centros });
   const linhas = [t.enquadramento];
-  for (const e of escolhidos) linhas.push(linhaTexto(e.centro, areaDaLinha(t, e)));
+  for (const e of escolhidos) linhas.push(linhaTexto(e.centro, areaDaLinha(t, textos, e)));
   for (const sigla of extra) {
     const c = setorial(sigla);
     linhas.push(linhaTexto(c, c.area));

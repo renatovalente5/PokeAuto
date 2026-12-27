@@ -11,3 +11,4 @@ export * from './src/privacidade.mjs';
 export * from './src/guardas.mjs';
 export * from './src/cookies.mjs';
 export * from './src/encomenda.mjs';
+export * from './src/avisos.mjs';

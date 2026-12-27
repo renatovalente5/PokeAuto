@@ -26,8 +26,13 @@ export const BOTAO_ENCOMENDA = 'Encomendar e pagar';
  * @param {string[]} [opcoes.pagamentos] ex.: ['MB WAY', 'transferência bancária']
  * @param {string[]} [opcoes.linguas=['português']]
  * @param {string} [opcoes.urlTermos] ligação às condições gerais (armazenáveis)
- * @param {string} [opcoes.prazoConfirmacao='5 dias']
- * @param {string} [opcoes.arquivo='10 anos'] quanto tempo o contrato fica arquivado (obrigação fiscal)
+ * @param {'ligacao'|'anexo'} [opcoes.confirmacao='ligacao'] como segue a confirmação: com a ligação para as condições
+ *   (o que os sites fazem mesmo) ou com as condições em anexo (só quem as manda em PDF, como a ithos)
+ * @param {string} [opcoes.confirmacaoTexto] a frase do próprio site para este passo, quando os emails dele são outros
+ *   (texto simples, não HTML): assim nenhum site precisa de trocar a frase da biblioteca por fora
+ * @param {string} [opcoes.prazoConfirmacao='5 dias'] só com confirmacao = 'anexo'
+ * @param {string} [opcoes.arquivo='o tempo que a lei obriga'] quanto tempo o contrato fica arquivado. «10 anos» só quando a
+ *   loja guarda mesmo a encomenda esse tempo: os servidores das encomendas apagam-na aos 400 dias (1.3.3)
  * @param {string} [opcoes.classe='como-encomendar']
  * @returns {string} HTML (uma lista ordenada)
  */
@@ -36,11 +41,14 @@ export function COMO_SE_FAZ_A_ENCOMENDA({
   pagamentos = [],
   linguas = ['português'],
   urlTermos,
+  confirmacao = 'ligacao',
+  confirmacaoTexto = '',
   prazoConfirmacao = '5 dias',
-  arquivo = '10 anos',
+  arquivo = 'o tempo que a lei obriga',
   classe = 'como-encomendar',
 } = {}) {
   if (!['site', 'whatsapp', 'email'].includes(canal)) throw new Error(`Canal desconhecido: ${canal} (usa 'site', 'whatsapp' ou 'email')`);
+  if (!['ligacao', 'anexo'].includes(confirmacao)) throw new Error(`Confirmação desconhecida: ${confirmacao} (usa 'ligacao' ou 'anexo')`);
   const passo1 = {
     site: 'Escolhe os artigos e junta-os ao carrinho.',
     whatsapp: 'Diz-nos pelo WhatsApp os artigos que quer (nome, quantidade e, se houver, as opções).',
@@ -48,15 +56,24 @@ export function COMO_SE_FAZ_A_ENCOMENDA({
   }[canal];
   const passo3 = {
     site: `A encomenda fica feita quando carrega em «${BOTAO_ENCOMENDA}».`,
-    whatsapp: 'A encomenda fica feita quando confirma, por mensagem, o resumo que lhe enviamos com os artigos, o total com IVA e a forma de pagamento.',
-    email: 'A encomenda fica feita quando confirma, por email, o resumo que lhe enviamos com os artigos, o total com IVA e a forma de pagamento.',
+    whatsapp: 'A encomenda fica feita quando confirma, por mensagem, o resumo que lhe enviamos com os artigos, o total com impostos e a forma de pagamento.',
+    email: 'A encomenda fica feita quando confirma, por email, o resumo que lhe enviamos com os artigos, o total com impostos e a forma de pagamento.',
   }[canal];
+  // O passo 4 diz o que o site faz mesmo (1.2.0): até aí prometia sempre «as condições inteiras em anexo», e quase
+  // nenhum site as mandava. No WhatsApp, a mensagem já escrita tem de levar a ligação para os termos.
+  const passo4 = confirmacaoTexto ? esc(confirmacaoTexto) : confirmacao === 'anexo'
+    ? `Recebe logo um aviso de receção por email e, até ${esc(prazoConfirmacao)} e sempre antes da entrega, a confirmação da encomenda com as condições inteiras em anexo.`
+    : {
+      site: 'Assim que o pagamento entra, recebe por email a confirmação da encomenda, com o resumo, o prazo para desistir e a ligação para estas condições.',
+      whatsapp: 'O resumo e a ligação para estas condições ficam na conversa do WhatsApp: guarde-a.',
+      email: 'O resumo e a ligação para estas condições ficam nos emails que trocamos: guarde-os.',
+    }[canal];
   const pag = pagamentos.length ? ` Pode pagar por ${pagamentos.map(esc).join(', ')}.` : '';
   const passos = [
     passo1,
-    'Antes de confirmar, vê o resumo com os artigos, as quantidades, o preço total com IVA e os portes, e pode corrigir qualquer erro.',
+    'Antes de confirmar, vê o resumo com os artigos, as quantidades, o preço total com impostos e os portes, e pode corrigir qualquer erro.',
     passo3 + pag,
-    `Recebe logo um aviso de receção por email e, até ${esc(prazoConfirmacao)} e sempre antes da entrega, a confirmação da encomenda com as condições inteiras em anexo.`,
+    passo4,
     `O contrato é feito em ${linguas.map(esc).join(' ou ')}. Guardamos a encomenda e a confirmação durante ${esc(arquivo)} e pode pedir-nos uma cópia a qualquer momento.`,
     urlTermos
       ? `As condições gerais podem ser guardadas e impressas: <a href="${esc(urlTermos)}">condições gerais</a>.`
@@ -150,7 +167,7 @@ function totais(encomenda) {
 }
 
 /**
- * O texto pré-preenchido para o WhatsApp: os artigos, os portes, o total com IVA e os dados de entrega.
+ * O texto pré-preenchido para o WhatsApp: os artigos, os portes, o total e os dados de entrega.
  * A loja responde com o resumo e o cliente confirma por mensagem (DL 24/2014, art. 5.º, n.º 3).
  * @param {object} encomenda
  * @param {{ nome: string, quantidade?: number, preco: number, referencia?: string }[]} encomenda.artigos
@@ -166,7 +183,7 @@ export function TEXTO_ENCOMENDA_WHATSAPP(encomenda = {}) {
   if (!artigos.length) throw new Error('A encomenda não tem artigos');
   const linhas = ['Olá! Quero fazer esta encomenda:', 'Artigos:', ...linhasArtigos(artigos)];
   if (portes > 0) linhas.push(`Portes: ${formatarEuros(portes)}`);
-  linhas.push(`Total com IVA: ${formatarEuros(total)}`);
+  linhas.push(`Total: ${formatarEuros(total)}`);
   if (encomenda.nome) linhas.push(`Nome: ${encomenda.nome}`);
   if (encomenda.morada) linhas.push(`Entrega: ${encomenda.morada}`);
   if (encomenda.notas) linhas.push(`Notas: ${encomenda.notas}`);
@@ -214,7 +231,7 @@ export function CONFIRMACAO_MODELO(encomenda = {}) {
     'Artigos:',
     ...linhasArtigos(artigos),
     `Portes: ${formatarEuros(portes)}`,
-    `Total com IVA: ${formatarEuros(total)}`,
+    `Total: ${formatarEuros(total)}`,
     `Prazo de entrega: ${encomenda.prazoEntrega || 'até 30 dias'}`,
     `Pagamento: ${encomenda.pagamento || 'conforme combinado'}`,
     '',
