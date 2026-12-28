@@ -424,7 +424,7 @@ content:
         fields:
           - { name: texto, label: Frase, type: string }
           - name: destaque
-            label: Parte da frase a itálico
+            label: Parte da frase a dourado
             type: string
             description: Escreva uma expressão que exista na frase acima.
           - name: foto

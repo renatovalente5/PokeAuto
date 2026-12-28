@@ -1070,9 +1070,9 @@ export function problemasDoSite(o, { existe = null, listarPasta = null } = {}) {
   const faixa = secao('faixa');
   if (faixa) {
     const ecra = ecraDaParte('faixa');
-    conferirTextos(juntar, faixa, [['texto', TAMANHOS.faixaTexto, 'Frase'], ['destaque', TAMANHOS.faixaDestaque, 'Parte da frase a itálico']], { prefixo: 'faixa.', chave: 'faixa', ecra });
+    conferirTextos(juntar, faixa, [['texto', TAMANHOS.faixaTexto, 'Frase'], ['destaque', TAMANHOS.faixaDestaque, 'Parte a dourado']], { prefixo: 'faixa.', chave: 'faixa', ecra });
     const tx = limpo(faixa.texto); const dq = limpo(faixa.destaque);
-    if (dq && tx && !tx.toLowerCase().includes(dq.toLowerCase())) juntar('avisa', 'faixa:destaque:fora', ecra, `«${dq}» não está na frase: nada sai a itálico. Escreva uma parte da frase tal e qual.`, { campo: 'faixa.destaque', lembrete: true });
+    if (dq && tx && !tx.toLowerCase().includes(dq.toLowerCase())) juntar('avisa', 'faixa:destaque:fora', ecra, `«${dq}» não está na frase: nada sai a dourado. Escreva uma parte da frase tal e qual.`, { campo: 'faixa.destaque', lembrete: true });
     conferirFoto(juntar, faixa.foto, { pasta: 'trabalhos', campo: 'faixa.foto', chave: 'faixa:foto', ecra, existe, rotulo: 'A fotografia da faixa' });
   }
 
