@@ -712,8 +712,7 @@ body.menu-aberto .menu { display: flex; }
 .promo__validade { font-family: var(--f-mono); }
 /* Mais baixo do que um .btn de origem, mas nunca abaixo dos 44px: é um alvo de
    toque, e encolher o cartão não é razão para o tornar difícil de acertar. */
-.promo__btn { margin-top: auto; padding-top: .25rem;
-  font-size: .82rem; padding-inline: 1.1em; min-height: 44px; }
+.promo__btn { margin-top: auto; padding: .6rem 1.1em; font-size: .82rem; min-height: 44px; }
 
 /* ------------------------------------------------------------- MOVIMENTO */
 @media (prefers-reduced-motion: no-preference) {

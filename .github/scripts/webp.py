@@ -2,7 +2,7 @@
 """
 Variantes responsivas das fotografias que o cliente carrega no backoffice
 =========================================================================
-O cliente carrega fotografias no Pages CMS. O que chega é o que sai do
+O dono junta fotografias no painel. O que chega é o que sai do
 telemóvel: 3000 a 4000 px de largura e vários MB. Servir isso a quem vê a
 imagem num cartão de 260 px é desperdiçar 95% do que se descarregou.
 
@@ -131,9 +131,7 @@ def originais(pasta):
 
     Vivem em <pasta>/originais/ e não ao lado das variantes. É essa separação
     que deixa a biblioteca do backoffice mostrar UMA entrada por fotografia em
-    vez de seis — o Pages CMS só sabe separar por pasta (o bloco `media:` é um
-    objecto estrito, sem exclude nem glob), portanto a pasta é a única
-    ferramenta que temos."""
+    vez de seis."""
     fonte = os.path.join(pasta, SUB_ORIGINAIS)
     if not os.path.isdir(fonte):
         return []

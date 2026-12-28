@@ -3,12 +3,13 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://pokeauto.pt/</loc>
-    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/posto-conducao.webp</image:loc><image:title>Posto de condução — volante e painel depois da higienização</image:title></image:image>
-    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/fachada-oficina.webp</image:loc><image:title>A entrada da oficina na Rua da Liberdade, 53</image:title></image:image>
-    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/interior-bmw-limpo.webp</image:loc><image:title>Interior tratado — tablier, consola e estofos</image:title></image:image>
-    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/interior-mercedes-limpo.webp</image:loc><image:title>Posto de condução depois da higienização</image:title></image:image>
+    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/posto-conducao.webp</image:loc><image:title>Painel de instrumentos — onde começa o diagnóstico</image:title></image:image>
+    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/bmw-serie5-frente.webp</image:loc><image:title>BMW Série 5 entregue ao cliente</image:title></image:image>
+    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/mercedes-classe-e-frente.webp</image:loc><image:title>Mercedes Classe E pronto a entregar</image:title></image:image>
+    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/fachada-oficina.webp</image:loc><image:title>Carro à porta da oficina, na Rua da Liberdade, 53</image:title></image:image>
+    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/lavagem-espuma-oficina.webp</image:loc><image:title>Espuma ativa na box de lavagem</image:title></image:image>
     <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/mercedes-cla-frente.webp</image:loc><image:title>Mercedes CLA depois da lavagem exterior</image:title></image:image>
-    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/mercedes-classe-e-frente.webp</image:loc><image:title>Mercedes Classe E entregue ao cliente</image:title></image:image>
-    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/bmw-serie5-frente.webp</image:loc><image:title>BMW Série 5 depois de lavagem completa</image:title></image:image>
+    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/interior-bmw-limpo.webp</image:loc><image:title>Habitáculo tratado — tablier, consola e estofos</image:title></image:image>
+    <image:image><image:loc>https://pokeauto.pt/assets/img/trabalhos/originais/interior-mercedes-limpo.webp</image:loc><image:title>Posto de condução depois da higienização</image:title></image:image>
   </url>
 </urlset>

@@ -33,8 +33,10 @@ O que prova:
   · prerender.py, os textos do topo no HTML congelado ([data-site]: a
     etiqueta, o texto de apresentação, a frase pequena): apagados (ou só com
     espaços, ou sem a chave) saem — vazios e escondidos —, e voltam quando se
-    escrevem; com os dados de hoje, só os dois que já estão vazios (o texto de
-    apresentação e a frase pequena) ganham o hidden.
+    escrevem; com os dados de hoje, o index.html não muda um byte;
+  · prerender.py, o mapa das imagens para o Google: as fotografias dos
+    serviços, uma vez cada uma, com a legenda (ou o nome do serviço); as que
+    não existem ficam de fora.
 """
 import json
 import os
@@ -358,8 +360,35 @@ with open(os.path.join(RAIZ_SITE, 'data', 'site.json'), encoding='utf-8') as f:
     site_hoje = json.load(f)
 hoje, c_hoje = prerender.aplicar_site(pagina, site_hoje)
 mudou = [(a, b) for a, b in zip(pagina.split('\n'), hoje.split('\n')) if a != b]
-certo(len(pagina.split('\n')) == len(hoje.split('\n')) and [b.strip() for _, b in mudou] == ['<p class="lead hero__lead" data-site="hero.lead" hidden></p>', '<p class="hero__nota" data-site="hero.nota" hidden></p>'],
-      'com os dados de hoje, só os dois que já estão vazios (o texto de apresentação e a frase pequena) ganham o hidden', mudou)
+certo(hoje == pagina, 'com os dados de hoje, o index.html não muda um byte (está em dia)', len(mudou))
+
+
+grupo('prerender.py: o mapa das imagens para o Google sai dos serviços')
+
+d = tempfile.mkdtemp(prefix='pokeauto-mapa-')
+try:
+    os.makedirs(os.path.join(d, 'data'))
+    os.makedirs(os.path.join(d, 'assets', 'img', 'trabalhos', 'originais'))
+    O = 'assets/img/trabalhos/originais/'
+    for nome in ('um.jpg', 'dois.webp', 'a & b.jpg'):
+        with open(caminho(d, O + nome), 'wb') as f:
+            f.write(b'x')
+    with open(os.path.join(d, 'data', 'servicos.json'), 'w', encoding='utf-8') as f:
+        json.dump({'itens': [
+            {'id': 'a', 'titulo': 'Mecânica', 'foto': O + 'um.jpg', 'legenda_foto': 'Motor <aberto>',
+             'fotos': [{'nome': O + 'um.jpg', 'legenda': 'Motor <aberto>'}, {'nome': '/' + O + 'dois.webp', 'legenda': ' '}]},
+            {'id': 'b', 'titulo': 'Revisão', 'foto': O + 'a & b.jpg', 'legenda_foto': 'Óleo', 'fotos': [{'nome': O + 'falta.jpg', 'legenda': 'Não existe'}, {'nome': O + 'um.jpg', 'legenda': 'Outra vez'}]},
+            {'id': 'c', 'titulo': 'Sem fotografias', 'foto': '', 'fotos': []}, None]}, f, ensure_ascii=False)
+    prerender.escrever_sitemaps(d)
+    with open(os.path.join(d, 'sitemap-imagens.xml'), encoding='utf-8') as f:
+        mapa = f.read()
+    import re  # noqa: E402
+    lidas = re.findall(r'<image:loc>%s/([^<]*)</image:loc><image:title>([^<]*)</image:title>' % re.escape(prerender.SITE), mapa)
+    certo(lidas == [(O + 'um.jpg', 'Motor &lt;aberto&gt;'), (O + 'dois.webp', 'Mecânica'), (O + 'a%20%26%20b.jpg', 'Óleo')],
+          'cada fotografia uma vez, pela ordem do site, com a legenda dela (ou o nome do serviço); a que não existe fica de fora', lidas)
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+certo(not os.path.exists(os.path.join(RAIZ_SITE, 'data', 'trabalhos.json')), 'a lista à parte (data/trabalhos.json) já não existe')
 
 
 grupo('prerender.py: o servidor do pré-render aguenta a rajada de pedidos de uma página')

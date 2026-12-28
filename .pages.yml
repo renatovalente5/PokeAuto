@@ -509,39 +509,3 @@ content:
             type: image
             options: { media: fotos }
             description: Aparece escurecida por trás do texto. Um grande plano funciona melhor.
-
-  - name: trabalhos
-    label: "Fotografias só para o Google"
-    type: file
-    path: data/trabalhos.json
-    fields:
-      - name: items
-        label: "Fotografias a submeter ao Google Imagens"
-        type: object
-        # Fechada por omissão e com uma linha de resumo por item: sem isto o
-        # cliente abre a lista e leva com todos os blocos abertos ao mesmo tempo.
-        # Na versão 2.1.8 o `collapsible` é obrigatório na forma-objecto do
-        # `list` (o validador é estrito e a chave não é opcional), por isso vai
-        # sempre escrito, mesmo quando só se quer o resumo.
-        list:
-          collapsible:
-            collapsed: true
-            summary: "{cap}"
-        fields:
-          - name: img
-            label: Imagem
-            type: image
-            options: { media: fotos }
-          - name: cap
-            label: Legenda
-            type: string
-            description: >-
-              Diz o que a foto mostra em concreto (que carro, que serviço). Uma
-              legenda factual vale mais do que um adjectivo.
-      - name: head
-        label: "Títulos (não aparecem no site)"
-        type: object
-        fields:
-          - { name: etiqueta, label: Etiqueta, type: string }
-          - { name: titulo, label: Título, type: string }
-          - { name: lead, label: Subtítulo, type: text }

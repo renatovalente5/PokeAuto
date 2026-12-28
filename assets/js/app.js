@@ -44,7 +44,11 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
      width/height o browser não reserva espaço, as fotos colapsam todas dentro
      do primeiro ecrã e o loading="lazy" deixa de adiar seja o que for. */
   var DIMS = {};
-  var TELEFONE_INTL = '';
+  /* O número do WhatsApp: o do data/site.json, que o backoffice muda. Até ele
+     chegar vale o que a página traz escrito (o prerender.py põe-no em cada
+     publicação), e não um escrito aqui à mão, que um telefone novo deixava no
+     antigo. */
+  var TELEFONE_INTL = ((doc.querySelector('a[data-tel]') || {}).href || '').replace(/\D/g, '');
   var dimsProntas = getJSON('data/_dimensoes.json')
     .then(function (d) { DIMS = d || {}; })
     .catch(function () { });
@@ -313,7 +317,8 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
     }
 
     var c = site.contactos || {};
-    TELEFONE_INTL = c.telefone_intl || '';
+    if (c.telefone_intl) TELEFONE_INTL = c.telefone_intl;
+    if (c.morada_linha1 && el('mapa')) el('mapa').setAttribute('data-morada', moradaDoMapa(c));
 
     function val(caminho) {
       return caminho.split('.').reduce(function (o, k) { return o && o[k]; }, site);
@@ -458,6 +463,12 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
     try { localStorage.setItem(CHAVE, v); } catch (e) { /* modo privado */ }
   }
 
+  /* A morada como o Google a encontra: com «n.º 53» o mapa abria noutro sítio, e
+     com «53» abre na oficina (visto a 28 dez 2026). O prerender.py faz o mesmo. */
+  function moradaDoMapa(c) {
+    return [String(c.morada_linha1 || '').replace(/,?\s*\bn\.?\s?[ºo°]\.?\s*(?=\d)/i, ' '), c.morada_linha2].filter(Boolean).join(', ');
+  }
+
   function carregarMapa() {
     var caixa = el('mapa');
     if (!caixa || caixa.querySelector('iframe')) return;
@@ -467,7 +478,7 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
        z=17 põe a rua como assunto sem perder as referências à volta. */
     ifr.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(morada) +
               '&z=17&hl=pt&output=embed';
-    ifr.title = 'Mapa da localização da PokeAuto na Rua da Liberdade, São João da Madeira';
+    ifr.title = 'Mapa com a localização da PokeAuto';
     ifr.loading = 'lazy';
     ifr.referrerPolicy = 'no-referrer-when-downgrade';
     caixa.innerHTML = '';
@@ -1121,7 +1132,7 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
           '<h3 class="promo__tit">' + esc(p.titulo) + '</h3>' + linha +
           (v ? '<p class="promo__validade">' + esc(v) + '</p>' : '') +
           (p.condicoes ? '<p class="promo__cond">' + esc(p.condicoes) + '</p>' : '') +
-          '<a class="btn promo__btn" href="https://wa.me/' + (TELEFONE_INTL || '351922022364') +
+          '<a class="btn promo__btn" href="https://wa.me/' + TELEFONE_INTL +
           '?text=' + msg + '" target="_blank" rel="noopener" ' +
           'aria-label="Marcar pelo WhatsApp: ' + esc(p.titulo) + '">Marcar</a>' +
           '</article>';
@@ -1167,7 +1178,7 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
           '<p>Fazemos lavagem por dentro e por fora, higienização do ar condicionado, ' +
           'estofos e cera. Diga-nos o que precisa e o carro que tem, e dizemos-lhe ' +
           'quanto custa e quanto tempo demora.</p>' +
-          '<a class="lavagem__btn" href="https://wa.me/' + (TELEFONE_INTL || '351922022364') +
+          '<a class="lavagem__btn" href="https://wa.me/' + TELEFONE_INTL +
           '?text=' + encodeURIComponent('Olá! Queria marcar uma lavagem. ') +
           '" target="_blank" rel="noopener">Pedir orçamento</a>' +
           '</div>';
@@ -1274,7 +1285,7 @@ try { if (!navigator.webdriver) navigator.sendBeacon('/visita', JSON.stringify({
                     (p.unidade ? ' ' + p.unidade : '') + ')' : ''));
         /* o número vem do backoffice, não escrito à mão — senão mudá-lo em
            Contactos deixava estes botões todos no número antigo */
-        var wa = 'https://wa.me/' + (TELEFONE_INTL || '351922022364');
+        var wa = 'https://wa.me/' + TELEFONE_INTL;
         return '<li class="lavagem" data-cat="' + esc(p.categoria || '') + '">' + fig +
           '<div><div class="lavagem__nome">' + esc(p.nome) + '</div>' +
           (meta.length ? '<div class="lavagem__meta">' + meta.join(' · ') + '</div>' : '') +

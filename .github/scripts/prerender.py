@@ -141,8 +141,10 @@ PREPARAR = r"""
   });
   document.querySelectorAll('.is-in').forEach(el => el.classList.remove('is-in'));
 
+  // Uma zona que o app.js não desenhou (o ficheiro dela não chegou) traz os marcadores que já lá estavam: sem os tirar,
+  // ficavam uns dentro dos outros.
   const saida = {};
-  alvos.forEach(id => { const el = document.getElementById(id); if (el) saida[id] = el.innerHTML; });
+  alvos.forEach(id => { const el = document.getElementById(id); if (el) saida[id] = el.innerHTML.replace(/<!--\/?pre:[\w-]+-->/g, ''); });
   return JSON.stringify(saida);
 })()
 """ % ZONAS
@@ -225,15 +227,19 @@ def aplicar_site(html, site):
         html, contas['data-tel'] = trocar_href(html, 'data-tel', 'tel:+' + c['telefone_intl'])
         html, n = re.subn(r'wa\.me/\d+', 'wa.me/' + c['telefone_intl'], html)
         contas['wa.me'] = n
-    if c.get('email'):
-        html, contas['data-mail'] = trocar_href(html, 'data-mail', 'mailto:' + c['email'])
+    # apagados, o email e o Facebook saem também do endereço das ligações (que o
+    # site esconde): senão ficavam os antigos no HTML
+    html, contas['data-mail'] = trocar_href(html, 'data-mail', 'mailto:' + (c.get('email') or ''))
     if c.get('instagram_url'):
         html, contas['data-ig'] = trocar_href(html, 'data-ig', c['instagram_url'])
-    if c.get('facebook_url'):
-        html, contas['data-fb'] = trocar_href(html, 'data-fb', c['facebook_url'])
+    html, contas['data-fb'] = trocar_href(html, 'data-fb', c.get('facebook_url') or '#')
 
-    # a legenda da fachada do mapa (app.js:258)
-    a1, a2 = c.get('morada_linha1') or '', c.get('morada_linha2') or ''
+    # a morada do mapa: o app.js lê-a daqui quando se carrega em «Ver o mapa». Sem
+    # o «n.º», com que o Google não a encontra (moradaDoMapa, no app.js)
+    if c.get('morada_linha1'):
+        rua = re.sub(r',?\s*\bn\.?\s?[ºo°]\.?\s*(?=\d)', ' ', c['morada_linha1'], count=1, flags=re.I)
+        morada = escapar_xml(', '.join(x for x in (rua, c.get('morada_linha2')) if x))
+        html, contas['data-morada'] = re.subn(r'(\bid="mapa" data-morada=")[^"]*"', lambda m: m.group(1) + morada + '"', html)
 
     return html, contas
 
@@ -594,22 +600,25 @@ def escrever_sitemaps(raiz):
     linhas.append('</urlset>')
     sitemap = '\n'.join(linhas) + '\n'
 
-    # Sitemap de imagens: só as fotografias próprias dos trabalhos. As dos
-    # catálogos são do fornecedor e aparecem em centenas de sites — submetê-las
-    # não traria tráfego e diluía o sinal.
-    galeria = ler_json(os.path.join(raiz, 'data', 'trabalhos.json'), 'data/trabalhos.json')
-    # Só entram fotos que existam mesmo em disco. Antes o sitemap submetia ao
-    # Google um ficheiro 404 e fotos que não estão em página nenhuma — entradas
-    # mortas desvalorizam o ficheiro inteiro.
+    # Sitemap de imagens: as fotografias dos serviços, cada uma com a sua legenda
+    # (ou o nome do serviço) como título. Até 28 dez 2026 vinham de uma lista à
+    # parte, o data/trabalhos.json, que não aparecia no site e o dono tinha de
+    # manter igual a esta: uma fotografia tirada do site continuava no Google.
+    servicos = ler_json(os.path.join(raiz, 'data', 'servicos.json'), 'data/servicos.json')
     itens = []
-    for i in galeria.get('items', []):
-        if not i.get('img'):
+    for s in servicos.get('itens') or []:
+        if not isinstance(s, dict):
             continue
-        if not os.path.exists(os.path.join(raiz, str(i['img']).lstrip('/'))):
-            print('AVISO: %s está no trabalhos.json mas não existe — fora do sitemap'
-                  % i['img'])
-            continue
-        itens.append(i)
+        fotos = [f for f in (s.get('fotos') or []) if isinstance(f, dict)]
+        if not any(f.get('nome') == s.get('foto') for f in fotos):
+            fotos.insert(0, {'nome': s.get('foto'), 'legenda': s.get('legenda_foto')})
+        for f in fotos:
+            img = str(f.get('nome') or '').strip().lstrip('/')
+            # Só entram fotos que existam mesmo em disco: entradas mortas
+            # desvalorizam o ficheiro inteiro.
+            if not img or any(i['img'] == img for i in itens) or not os.path.isfile(os.path.join(raiz, img)):
+                continue
+            itens.append({'img': img, 'titulo': str(f.get('legenda') or '').strip() or str(s.get('titulo') or '')})
     img_linhas = ['<?xml version="1.0" encoding="UTF-8"?>',
                   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
                   '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
@@ -621,8 +630,7 @@ def escrever_sitemaps(raiz):
         # perdiam-se as 24 fotos por causa de uma.
         img_linhas.append('    <image:image><image:loc>%s/%s</image:loc>'
                           '<image:title>%s</image:title></image:image>'
-                          % (SITE, escapar_url(str(it['img']).lstrip('/')),
-                             escapar_xml(it.get('cap') or '')))
+                          % (SITE, escapar_url(it['img']), escapar_xml(it['titulo'])))
     img_linhas += ['  </url>', '</urlset>']
     sitemap_img = '\n'.join(img_linhas) + '\n'
 
@@ -789,8 +797,10 @@ def construir_jsonld(raiz):
     # O <script> vem de dentro daqui de propósito: os marcadores <!--pre:...--> TÊM
     # de ficar FORA dele. JSON não admite comentários, e um marcador lá dentro faz
     # o JSON.parse do Google falhar e ignorar o grafo inteiro.
+    # Um «<» de um texto do dono («</script>», «<!--») fechava ou comentava o
+    # bloco a meio: em JSON escreve-se \u003c, que se lê igual.
     return ('<script type="application/ld+json">\n'
-            + _json.dumps(grafo, ensure_ascii=False, indent=2)
+            + _json.dumps(grafo, ensure_ascii=False, indent=2).replace('<', '\\u003c')
             + '\n  </script>')
 
 def main():

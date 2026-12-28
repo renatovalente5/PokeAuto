@@ -24,8 +24,12 @@
  *     chegou (o ficheiro não abriu) não mexe em nada;
  *   · as promoções têm o subtítulo no cabeçalho, como as outras secções;
  *   · os títulos por omissão são os mesmos no app.js, no prerender.py (o HTML
- *     congelado) e nas regras do painel (.github/regras.mjs). */
-import { readFileSync } from 'node:fs';
+ *     congelado) e nas regras do painel (.github/regras.mjs);
+ *   · o WhatsApp segue o telefone do site.json (nenhum número escrito à mão no
+ *     app.js), e as ligações, o mapa e as páginas legais seguem os contactos;
+ *   · os dados para o Google aguentam um texto que traz HTML. */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -164,6 +168,66 @@ parte('os títulos por omissão: o app.js, o prerender.py e as regras do painel 
   certo(prerender && Object.entries(prerender).every(([k, v]) => TITULOS[k] === v) && Object.keys(prerender).sort().join() === 'contactos,lavagens,servicos',
     'o prerender.py tem os mesmos para as três secções que congela', prerender);
   certo(JSON.stringify(R.TITULOS_POR_OMISSAO ?? null) === JSON.stringify(TITULOS), 'e as regras do painel também (é o que a mensagem de um título vazio diz)', R.TITULOS_POR_OMISSAO ?? null);
+}
+
+const python = (corpo, entrada) => JSON.parse(execFileSync(PYTHON, ['-c', ['import json, sys', `sys.path.insert(0, ${JSON.stringify(join(RAIZ, '.github', 'scripts'))})`, 'import prerender', corpo].join('\n')],
+  { input: JSON.stringify(entrada), encoding: 'utf8' }));
+
+parte('o WhatsApp segue o telefone do site.json');
+{
+  const numeros = app.match(/351\d{9}/g) ?? [];
+  certo(numeros.length === 0 && /\n {2}var TELEFONE_INTL = \(\(doc\.querySelector\('a\[data-tel\]'\)/.test(app), `nenhum número escrito à mão no app.js: até o site.json chegar, vale o que a página traz (${numeros.length} no app.js)`);
+  certo(/if \(c\.telefone_intl\) TELEFONE_INTL = c\.telefone_intl;/.test(app), 'o site.json muda-o');
+  certo((app.match(/wa\.me\/' \+ TELEFONE_INTL/g) ?? []).length === 3 && !/TELEFONE_INTL \|\|/.test(app), 'os botões das promoções, das lavagens e da tabela vazia usam-no');
+}
+
+parte('as ligações das páginas seguem os contactos');
+{
+  /* Cada página como o prerender.py a escreve com outros contactos: do que é ele que escreve, não pode sobrar nenhum dos de hoje (os dados
+     estruturados, as peças do legal-comum e as zonas do app.js escrevem-se à parte). Só se diz o NOME do campo que ficou. */
+  const site = JSON.parse(readFileSync(join(RAIZ, 'data', 'site.json'), 'utf8'));
+  const outros = { ...site, legal: { forma_juridica: 'eni', nome_titular: 'Titular de Ensaio', designacao_comercial: 'Oficina', nif: '123456789' },
+    contactos: { telefone: '910 000 000', telefone_intl: '351910000000', custo_chamada: '(Outro custo)', email: 'ensaio@exemplo.pt', morada_linha1: 'Rua do Exemplo, 1', morada_linha2: '4815-000 Vizela',
+      instagram_url: 'https://www.instagram.com/exemplo', instagram_handle: '@exemplo', facebook_url: 'https://www.facebook.com/exemplo', maps_url: '' } };
+  const feitaCom = (pagina, dados) => python('d = json.load(sys.stdin); print(json.dumps(prerender.aplicar_legal(prerender.aplicar_site(d["html"], d["site"])[0], d["site"])[0]))', { html: readFileSync(join(RAIZ, pagina), 'utf8'), site: dados })
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').replace(/<!-- legal-comum:([\w-]+)[^>]*-->[\s\S]*?<!-- \/legal-comum:\1 -->/g, '').replace(/<!--pre:([\w-]+)-->[\s\S]*?<!--\/pre:\1-->/g, '');
+  const deHoje = [...Object.entries(site.contactos), ...Object.entries(site.legal)].filter(([k, v]) => typeof v === 'string' && v.length > 3 && !['forma_juridica', 'designacao_comercial'].includes(k));
+  for (const pagina of ['index.html', 'legal/termos.html', 'legal/privacidade.html', 'legal/cookies.html']) {
+    const feita = feitaCom(pagina, outros);
+    const ficaram = deHoje.filter(([, v]) => feita.includes(v)).map(([k]) => k);
+    certo(!ficaram.length && feita.includes('910 000 000') && feita.includes('Titular de Ensaio'), `${pagina}: com outros contactos, nenhum dos de hoje fica escrito`, ficaram);
+  }
+  const inicio = feitaCom('index.html', outros);
+  certo(/id="mapa" data-morada="Rua do Exemplo, 1, 4815-000 Vizela"/.test(inicio) && /setAttribute\('data-morada', moradaDoMapa\(c\)\)/.test(app), 'o mapa abre na morada dos contactos (no HTML congelado e no app.js)');
+  const { moradaDoMapa } = new Function(`${/\n {2}function moradaDoMapa\(c\) \{\n[\s\S]*?\n {2}\}\n/.exec(app)?.[0] ?? ''}\nreturn { moradaDoMapa: moradaDoMapa };`)();
+  const MORADAS = { 'Rua do Exemplo, n.º 53': 'Rua do Exemplo 53', 'Rua do Exemplo nº53 r/c': 'Rua do Exemplo 53 r/c', 'Rua N. º 5': 'Rua 5', 'Avenida João, 12': 'Avenida João, 12', 'Largo do Rossio': 'Largo do Rossio' };
+  const mal = Object.entries(MORADAS).filter(([de, para]) => {
+    const no = feitaCom('index.html', { ...outros, contactos: { ...outros.contactos, morada_linha1: de } });
+    return moradaDoMapa({ morada_linha1: de, morada_linha2: '4815-000 Vizela' }) !== `${para}, 4815-000 Vizela` || !no.includes(`data-morada="${para}, 4815-000 Vizela"`);
+  });
+  certo(!mal.length, 'e sem o «n.º», com que o Google não a encontra, igual dos dois lados', mal);
+  const rua = String(site.contactos.morada_linha1).split(',')[0];
+  certo(rua && !new RegExp(`(?:alt|title)="[^"]*${rua}`).test(feitaCom('index.html', site)) && !app.includes(rua), 'e nem o texto da fotografia da entrada nem o nome do mapa dizem a rua');
+  const sem = feitaCom('index.html', { ...outros, contactos: { ...outros.contactos, email: '', facebook_url: '' } });
+  certo(!/mailto:[^"]/.test(sem) && !/facebook\.com/.test(sem), 'o email e o Facebook apagados saem também do endereço das ligações');
+}
+
+parte('os dados para o Google, com um texto que traz HTML');
+{
+  const MAU = 'Lavagem </script><script>x</script> & <!-- «tudo»';
+  const pasta = mkdtempSync(join(tmpdir(), 'pokeauto-jsonld-')); mkdirSync(join(pasta, 'data'));
+  try {
+    for (const f of R.ORDEM) {
+      const o = JSON.parse(readFileSync(join(RAIZ, R.FICHEIROS[f]), 'utf8'));
+      if (f === 'servicos') { o.itens[0].titulo = MAU; o.itens[0].descricao = MAU; }
+      if (f === 'site') o.seo.descricao = MAU;
+      writeFileSync(join(pasta, R.FICHEIROS[f]), JSON.stringify(o));
+    }
+    const bloco = python('print(json.dumps(prerender.construir_jsonld(json.load(sys.stdin))))', pasta);
+    const dentro = /^<script type="application\/ld\+json">\n([\s\S]*)\n {2}<\/script>$/.exec(bloco)?.[1] ?? 'null';
+    const textos = JSON.stringify(JSON.parse(dentro)).split(JSON.stringify(MAU).slice(1, -1)).length - 1;
+    certo(!dentro.includes('<') && textos >= 1, 'o bloco não se parte, e os textos leem-se iguais', { textos, partido: dentro.includes('<') });
+  } finally { rmSync(pasta, { recursive: true, force: true }); }
 }
 
 console.log(`\n${falhas ? `FALHOU: ${falhas} de ${falhas + certas}` : `tudo certo: ${certas} afirmações`}`);

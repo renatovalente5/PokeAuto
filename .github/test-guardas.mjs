@@ -20,7 +20,8 @@
  *     termos.py — a mesma regra, no mesmo sítio — num corpus de centenas de
  *     textos (maiúsculas, acentos, fronteiras de palavra, espaços estranhos);
  *   · as bibliotecas das fotografias: os originais em originais/ nas duas (as
- *     lavagens também), o que o webp.py e o Pages CMS usam;
+ *     lavagens também), o que o webp.py trata; as dos dados existem, e as que o
+ *     site usa sozinho (o mapa, o cartão de partilha) são as das regras;
  *   · um título de secção vazio: o aviso diz o nome que o site mostra no lugar
  *     dele (a etiqueta e o subtítulo vazios saem do site, e não são problema);
  *   · cada «bloqueia» que importa tem um caso, com a classe e o ecrã certos;
@@ -90,6 +91,25 @@ parte('as bibliotecas das fotografias: os originais em originais/, nas duas');
   const pages = readFileSync(join(RAIZ, '.pages.yml'), 'utf8');
   certo(/input: assets\/img\/lavagens\/originais\n\s+output: assets\/img\/lavagens\/originais\n/.test(pages) && !/input: assets\/img\/lavagens\n/.test(pages),
     'a biblioteca das lavagens do Pages CMS é a pasta dos originais (as variantes ficam fora dela)');
+}
+
+/* ------------------------ 2e. as fotografias dos dados e as do código -- */
+parte('as fotografias dos dados existem, e as que o site usa sozinho são as das regras');
+{
+  const dados = {}; for (const f of R.ORDEM) dados[f] = readFileSync(join(RAIZ, R.FICHEIROS[f]), 'utf8');
+  const usadas = R.fotografiasDosDados(dados);
+  const faltam = usadas.filter((u) => R.bibliotecaDe(u.valor) === null || !existsSync(join(RAIZ, R.noRepositorio(u.valor)))).map((u) => `${u.ecra}: ${u.valor}`);
+  certo(usadas.length >= 3 && !faltam.length, `as ${usadas.length} fotografias dos dados são originais da biblioteca, e existem (${faltam.join(' | ')})`);
+  certo(R.FOTOGRAFIAS_DO_CODIGO.every((c) => R.bibliotecaDe(c) === 'fotos' && existsSync(join(RAIZ, c))), 'as que o site usa sozinho também');
+  /* As do index.html, fora das zonas que o prerender.py escreve com os dados, e as que o og.py tem escritas. */
+  const html = readFileSync(join(RAIZ, 'index.html'), 'utf8').replace(/<!--pre:([\w-]+)-->[\s\S]*?<!--\/pre:\1-->/g, '');
+  const noHtml = [...html.matchAll(/assets\/img\/(?:trabalhos|lavagens)\/[^"'\s,)]+/g)].map((m) => R.baseDaFoto(m[0]));
+  const og = readFileSync(join(RAIZ, '.github/scripts/og.py'), 'utf8');
+  const noOg = [...og.matchAll(/return 'assets\/img\/trabalhos\/([^']+)'|'foto': '([^']+)'/g)].map((m) => R.baseDaFoto(m[1] ?? m[2]));
+  const outras = ['assets/js/app.js', 'assets/css/styles.css', '404.html'].filter((f) => /(?:url\(|src=|href=|['"])[^'"\s)]*assets\/img\/(?:trabalhos|lavagens)\/(?!cat-)[a-z0-9]/.test(readFileSync(join(RAIZ, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')));
+  const escritas = [...new Set([...noHtml, ...noOg])].sort().join();
+  certo(noHtml.length > 0 && noOg.length === 2 && !outras.length && escritas === R.FOTOGRAFIAS_DO_CODIGO.map(R.baseDaFoto).sort().join(),
+    `o index.html e o og.py usam sozinhos as fotografias que as regras dizem, e mais nenhuma (${escritas}${outras.length ? `; e em ${outras.join(', ')}` : ''})`);
 }
 
 /* ------------------------------------ 2d. um título de secção vazio -- */
@@ -188,11 +208,11 @@ try {
   caso('um JSON partido', () => escrever('lavagens', '{ "itens": [ '), { ecra: R.ECRAS.lavagens, chave: 'ficheiro:json' });
   caso('a lista dos preços com outra forma', () => { const o = ler('lavagens'); o.itens = 'nada'; escrever('lavagens', o); }, { ecra: R.ECRAS.lavagens, chave: 'itens:forma' });
   caso('um serviço sem o campo do nome', () => { const o = ler('servicos'); delete o.itens[0].titulo; escrever('servicos', o); }, { ecra: R.ECRAS.servicos, chave: 'titulo:falta' });
-  caso('a morada (rua) vazia', () => { const o = ler('site'); o.contactos.morada_linha1 = ''; escrever('site', o); }, { ecra: 'Página', chave: 'morada_linha1:vazio' });
-  caso('o código postal sem código postal', () => { const o = ler('site'); o.contactos.morada_linha2 = 'São João da Madeira'; escrever('site', o); }, { ecra: 'Página', chave: 'morada_linha2:forma' });
-  caso('sem telefone e sem email', () => { const o = ler('site'); o.contactos.telefone = ''; o.contactos.email = ''; escrever('site', o); }, { ecra: 'Página', chave: 'sem_contacto' });
-  caso('o NIF apagado', () => { const o = ler('site'); o.legal.nif = ''; escrever('site', o); }, { ecra: 'Página', chave: 'legal:nif:vazio' });
-  caso('uma hora que o prerender.py não lê', () => { const o = ler('site'); o.horario[0].abre = '9h'; escrever('site', o); }, { ecra: 'Página', chave: 'abre:forma' });
+  caso('a morada (rua) vazia', () => { const o = ler('site'); o.contactos.morada_linha1 = ''; escrever('site', o); }, { ecra: 'Contactos e dados', chave: 'morada_linha1:vazio' });
+  caso('o código postal sem código postal', () => { const o = ler('site'); o.contactos.morada_linha2 = 'São João da Madeira'; escrever('site', o); }, { ecra: 'Contactos e dados', chave: 'morada_linha2:forma' });
+  caso('sem telefone e sem email', () => { const o = ler('site'); o.contactos.telefone = ''; o.contactos.email = ''; escrever('site', o); }, { ecra: 'Contactos e dados', chave: 'sem_contacto' });
+  caso('o NIF apagado', () => { const o = ler('site'); o.legal.nif = ''; escrever('site', o); }, { ecra: 'Contactos e dados', chave: 'legal:nif:vazio' });
+  caso('uma hora que o prerender.py não lê', () => { const o = ler('site'); o.horario[0].abre = '9h'; escrever('site', o); }, { ecra: 'Contactos e dados', chave: 'abre:forma' });
   caso('um termo proibido numa descrição', () => { const o = ler('servicos'); o.itens[0].descricao = 'Fazemos a remoção do FAP.'; escrever('servicos', o); }, { ecra: R.ECRAS.servicos, chave: 'termos:' });
   caso('«saldos» numa campanha', () => { const o = ler('promocoes'); o.itens[0].titulo = 'Saldos de inverno'; escrever('promocoes', o); }, { ecra: R.ECRAS.promocoes, chave: 'termos:' });
 
@@ -207,7 +227,7 @@ try {
   const resumo = join(tmp, 'resumo.md'); const rel = join(tmp, 'relatorio.json');
   const r1 = guarda(['--raiz', copia, '--relatorio-em', rel], { GITHUB_STEP_SUMMARY: resumo });
   certo(r1.status === 1, `com um «bloqueia» sai com 1 (saiu ${r1.status})`);
-  certo(/^::error file=data\/site\.json,title=Página › Dados legais::.*NIF/m.test(r1.stdout), 'e diz porquê numa anotação ::error, com o ficheiro e o ecrã');
+  certo(/^::error file=data\/site\.json,title=Contactos e dados › Dados legais::.*NIF/m.test(r1.stdout), 'e diz porquê numa anotação ::error, com o ficheiro e o ecrã');
   certo(existsSync(resumo) && /A publicação parou/.test(readFileSync(resumo, 'utf8')), 'e escreve o resumo da corrida');
   certo(existsSync(rel) && JSON.parse(readFileSync(rel, 'utf8')).bloqueia >= 1, 'e o relatório');
   certo(guarda(['--raiz']).status === 2, 'uma chamada errada sai com 2');

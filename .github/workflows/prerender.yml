@@ -24,9 +24,8 @@ on:
       # As peças legais comuns (o Livro, a nota da chamada, a privacidade).
       - '.github/legal.mjs'
       - 'legal-comum/**'
-  # Permite correr à mão a partir do separador Actions, e é o que o botão
-  # «Publicar outra vez» do painel (backoffice.pokeauto.pt) dispara: sempre no
-  # main, sem inputs.
+  # Permite correr à mão a partir do separador Actions. (O «Publicar outra vez»
+  # do painel dispara o publicar.yml, e não este.)
   workflow_dispatch:
   schedule:
     # Ronda diária: confirma que o HTML servido continua a bater com os dados.
@@ -63,7 +62,7 @@ jobs:
       # pode publicar (a forma dos ficheiros, a morada, o NIF, uma hora que o
       # prerender.py não lê, um termo proibido); o resto fica nas anotações e no
       # resumo da corrida. O que o painel grava já passou por estas regras: isto
-      # é para o que chega por outro lado (um commit à mão, o Pages CMS).
+      # é para o que chega por outro lado (um commit à mão).
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

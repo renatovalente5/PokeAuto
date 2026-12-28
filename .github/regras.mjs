@@ -6,25 +6,23 @@
  *   · o painel, no browser (o erro aparece por baixo do campo, antes de gravar);
  *   · o Worker do painel, ao gravar (recusa os problemas NOVOS que não sejam
  *     lembretes).
- * O painel usa uma CÓPIA BYTE A BYTE deste ficheiro (estatico/js/regras.js no
- * repositório pokeauto-painel), com um teste de SHA-256 que falha se
- * divergirem. Por isso é um ES module puro: nenhum import, nada de node:*, fs,
- * process ou require. Corre tal e qual no browser, num Worker e no Node.
+ * O painel usa uma CÓPIA BYTE A BYTE deste ficheiro (estatico/js/regras-do-site.js
+ * no repositório pokeauto-painel), com um teste que falha se divergirem. Por
+ * isso é um ES module puro: nenhum import, nada de node:*, fs, process ou
+ * require. Corre tal e qual no browser, num Worker e no Node.
  *
  * O SITE É O JUIZ. O que cada campo FAZ vem do assets/js/app.js (desenha as
  * secções no browser a partir de data/*.json) e dos scripts do CI
  * (.github/scripts/prerender.py, og.py, webp.py, termos.py): as regras olham
  * para o que o site faz com o valor, e não para o que o valor parece. As
- * ajudas e os rótulos que o dono lê são os do painel (vinham do .pages.yml do
- * Pages CMS, que o painel substitui em Outubro de 2026).
+ * ajudas e os rótulos que o dono lê são os do painel.
  *
- * O GITHUB PAGES SERVE O RAMO main TAL E QUAL (build_type legacy): o que se
- * grava em data/*.json fica público em segundos, e o app.js desenha-o. O CI só
- * congela uma cópia em HTML para os motores de busca (e faz as fotografias
- * leves e o cartão de partilha). Por isso a guarda do CI NÃO protege o site:
- * quando ela pára, o visitante já está a ver o que se gravou. Quem tem de
- * recusar é o painel, ANTES de gravar — e é por isso que o Worker confere
- * estas regras em cada gravação.
+ * QUEM TEM DE RECUSAR É O PAINEL, ANTES DE GRAVAR. Cada gravação põe o ramo
+ * main no ar tal e qual (publicar.yml), e o app.js desenha os data/*.json: o
+ * prerender.yml só congela uma cópia em HTML para os motores de busca (e faz as
+ * fotografias leves e o cartão de partilha). Quando a guarda dele pára, o
+ * visitante já está a ver o que se gravou. É por isso que o Worker do painel
+ * confere estas regras em cada gravação.
  *
  * CADA PROBLEMA TEM UMA CLASSE:
  *   · bloqueia   — a publicação pára no CI (o HTML dos motores de busca, as
@@ -48,7 +46,7 @@
  *                  campanha que já acabou, o email que a lei pede e ainda não
  *                  está no site).
  *
- * dados = { lavagens, promocoes, servicos, site, trabalhos }
+ * dados = { lavagens, promocoes, servicos, site }
  *   cada um: o TEXTO do ficheiro data/<nome>.json, ou o objecto já lido, ou
  *   null (o ficheiro não existe). Uma chave AUSENTE não se confere (o painel
  *   confere só o ficheiro que mudou).
@@ -69,8 +67,8 @@
  *             item numa lista (juntar um preço no topo não pode fazer de um
  *             problema antigo um problema novo): leva o nome dele.
  *   ficheiro: 'data/<nome>.json';
- *   ecra:     o ecrã do painel onde se corrige («Preços das lavagens ›
- *             Lavagem exterior», «Página › Contactos»);
+ *   ecra:     o ecrã do painel onde se corrige («Lavagens › Lavagem
+ *             exterior», «Contactos e dados › Contactos»);
  *   mensagem: para o dono, em português simples, sem caminhos de JSON;
  *   campo?:   onde está, AGORA, o campo ('itens.3.preco', 'contactos.email'):
  *             o painel leva o foco até ele (esse leva a posição);
@@ -80,7 +78,7 @@
  * }
  *
  * «NÃO FOI DITO» E "" SÃO O MESMO: os ficheiros escrevem os campos vazios
- * como "" (o Pages CMS e o painel), e um commit à mão pode tirá-los. E o vazio
+ * como "" (é assim que o painel os grava), e um commit à mão pode tirá-los. E o vazio
  * testa-se ANTES de converter: Number('') é 0. */
 
 /* ------------------------------------------------------------------ */
@@ -92,16 +90,15 @@ export const FICHEIROS = Object.freeze({
   promocoes: 'data/promocoes.json',
   servicos: 'data/servicos.json',
   site: 'data/site.json',
-  trabalhos: 'data/trabalhos.json',
 });
-/* Pela ordem do menu (a do .pages.yml: o que o dono mexe mais vem primeiro). */
-export const ORDEM = Object.freeze(['lavagens', 'promocoes', 'servicos', 'site', 'trabalhos']);
+/* Pela ordem do menu do painel (o que o dono mexe mais vem primeiro). */
+export const ORDEM = Object.freeze(['lavagens', 'promocoes', 'servicos', 'site']);
+/* O data/site.json divide-se por dois ecrãs (PARTES_SITE). */
 export const ECRAS = Object.freeze({
-  lavagens: 'Preços das lavagens',
+  lavagens: 'Lavagens',
   promocoes: 'Promoções',
   servicos: 'Serviços',
-  site: 'Página',
-  trabalhos: 'Fotografias só para o Google',
+  site: 'Página inicial',
 });
 /** O nome curto ('lavagens'…) de um caminho de ficheiro, ou null. */
 export const ficheiroDe = (caminho) => ORDEM.find((k) => FICHEIROS[k] === caminho) ?? null;
@@ -214,27 +211,15 @@ export function fotoDoCartao(valor, existe, listarPasta = null) {
   return { estado: 'falta', caminho: c || undefined };
 }
 
-/* AS FOTOGRAFIAS QUE O CÓDIGO DO SITE USA SOZINHO, fora dos dados: o og.py
-   usa a da jante quando a do cartão falta. Não se apagam da biblioteca. (O
-   .github/test-guardas.mjs confere que o og.py continua a dizer isto.) */
-export const FOTOGRAFIAS_DO_CODIGO = Object.freeze(['faixa-jante']);
-
-/**
- * AS FOTOGRAFIAS QUE AS PARTES FIXAS DO index.html MOSTRAM: as que estão FORA
- * das zonas que o prerender.py reescreve (<!--pre:id-->…<!--/pre:id-->) — a
- * fachada da oficina, por cima do mapa, está escrita à mão no HTML. As de
- * dentro das zonas vêm dos dados e mudam com eles. → Set dos nomes base.
- */
-export function fotografiasFixas(html) {
-  const s = typeof html === 'string' ? html : '';
-  const semZonas = s.replace(/<!--pre:([\w-]+)-->[\s\S]*?<!--\/pre:\1-->/g, '');
-  const out = new Set();
-  for (const m of semZonas.matchAll(/assets\/img\/(?:trabalhos|lavagens)\/[^"'\s,)]+/g)) {
-    const b = baseDaFoto(m[0]);
-    if (b) out.add(b);
-  }
-  return out;
-}
+/* AS FOTOGRAFIAS QUE O SITE USA SOZINHO, fora dos dados, pelo caminho do
+   original: a da jante (o og.py põe-na no cartão de partilha quando a escolhida
+   falta) e a da fachada (o index.html mostra-a por cima do mapa). Nunca saem da
+   biblioteca. (O .github/test-guardas.mjs confere que são estas, e que
+   existem.) */
+export const FOTOGRAFIAS_DO_CODIGO = Object.freeze([
+  'assets/img/trabalhos/originais/faixa-jante.webp',
+  'assets/img/trabalhos/originais/fachada-oficina.webp',
+]);
 
 /* ------------------------------------------------------------------ */
 /* Os campos de cada ficheiro                                          */
@@ -266,28 +251,25 @@ export const CAMPOS = Object.freeze({
     horario: ['dias', 'abre', 'fecha'],
     legal: ['forma_juridica', 'nome_titular', 'designacao_comercial', 'nif', 'nipc', 'conservatoria', 'matricula', 'capital_social'],
   },
-  trabalhos: { topo: ['head', 'items'], item: ['img', 'cap'] },
 });
 /* As secções do data/site.json que são objectos (o horário é uma lista). */
 export const SECCOES_SITE = Object.freeze(['seo', 'og', 'hero', 'contactos', 'contactos_head', 'faixa', 'legal']);
-/* As partes do ecrã «Página», com o nome que o dono vê: [parte, título, chave do ficheiro]. */
+/* As partes do data/site.json, com o nome que o dono vê: [parte, título, chave do ficheiro, ecrã]. */
 export const PARTES_SITE = Object.freeze([
-  ['contactos', 'Contactos', 'contactos'],
-  ['horario', 'Horário', 'horario'],
-  ['topo', 'Topo da página', 'hero'],
-  ['faixa', 'Faixa', 'faixa'],
-  ['onde', '«Onde estamos»', 'contactos_head'],
-  ['rodape', 'Rodapé', 'rodape_frase'],
-  ['google', 'Google', 'seo'],
-  ['partilha', 'Partilha', 'og'],
-  ['legal', 'Dados legais', 'legal'],
+  ['topo', 'Topo', 'hero', 'Página inicial'],
+  ['faixa', 'Faixa', 'faixa', 'Página inicial'],
+  ['onde', '«Onde estamos»', 'contactos_head', 'Página inicial'],
+  ['rodape', 'Rodapé', 'rodape_frase', 'Página inicial'],
+  ['google', 'No Google', 'seo', 'Página inicial'],
+  ['partilha', 'Cartão de partilha', 'og', 'Página inicial'],
+  ['contactos', 'Contactos', 'contactos', 'Contactos e dados'],
+  ['horario', 'Horário', 'horario', 'Contactos e dados'],
+  ['legal', 'Dados legais', 'legal', 'Contactos e dados'],
 ]);
 export const parteDoSite = (chave) => PARTES_SITE.find(([, , k]) => k === chave) ?? null;
 
-/* Os campos escondidos no Pages CMS, que o painel guarda e não mostra: o
-   destaque do título do topo e o número internacional (que o painel passa a
-   escrever sozinho, a partir do telefone: antes, mudar o telefone no Pages
-   CMS deixava os botões de ligar e do WhatsApp no número antigo). */
+/* Os campos que o painel guarda e não mostra: o destaque do título do topo e o
+   número internacional (que ele escreve sozinho, a partir do telefone). */
 export const ESCONDIDOS_SITE = Object.freeze({ hero: ['destaque'], contactos: ['telefone_intl'] });
 
 export const CATEGORIAS_LAVAGENS = Object.freeze(['Lavagens', 'Extras', 'Interior']);
@@ -306,7 +288,6 @@ export const NOMES = Object.freeze({
   tipo: 'Tipo de campanha', percentagem: 'Desconto (%)', antes: 'Preço mais baixo dos últimos 30 dias', oferta: 'O que está incluído',
   inicio: 'Começa em', fim: 'Acaba em', condicoes: 'Condições',
   descricao: 'Descrição', tempo: 'Tempo médio', legenda_foto: 'Legenda da fotografia de capa', detalhe: 'Texto do detalhe', fotos: 'Fotografias do detalhe', legenda: 'Legenda',
-  img: 'Imagem', cap: 'Legenda',
 });
 
 /* ------------------------------------------------------------------ */
@@ -314,7 +295,7 @@ export const NOMES = Object.freeze({
 /* ------------------------------------------------------------------ */
 
 /* Tamanhos máximos, em caracteres. Folgados: o maior texto de hoje cabe com
-   espaço. (O Pages CMS não tinha limites nenhuns.) */
+   espaço. */
 export const TAMANHOS = Object.freeze({
   etiqueta: 60, tituloSeccao: 80, lead: 400,
   nomeLavagem: 80, inclui: 300, duracao: 40, preco: 30, unidade: 40,
@@ -325,8 +306,8 @@ export const TAMANHOS = Object.freeze({
   faixaTexto: 120, faixaDestaque: 80, rodape: 240,
   seoTitulo: 120, seoDescricao: 320, ogTitulo: 60, ogSubtitulo: 100,
   nomeTitular: 160, designacao: 80, nif: 20, conservatoria: 80, matricula: 40, capital: 40,
-  cap: 200, caminhoFoto: 300,
-  itensLavagens: 60, itensPromocoes: 20, itensServicos: 20, itensTrabalhos: 60, horario: 14,
+  caminhoFoto: 300,
+  itensLavagens: 60, itensPromocoes: 20, itensServicos: 20, horario: 14,
 });
 /* O que o Google mostra sem cortar: lembra-se a partir daqui. */
 export const GOOGLE = Object.freeze({ titulo: 60, descricao: 155 });
@@ -347,9 +328,9 @@ const limpo = (v) => (typeof v === 'string' ? v.trim() : '');
 const temDigito = (s) => /\p{Nd}/u.test(String(s ?? ''));
 
 export const terminacaoDe = (texto) => (typeof texto === 'string' && texto.endsWith('\n') ? '\n' : '');
-/* Como os ficheiros estão escritos: 2 espaços, e a terminação de cada um (o
-   data/trabalhos.json vem sem \n no fim; os outros, com). Abrir e gravar sem
-   mexer deixa o ficheiro igual, byte a byte. */
+/* Como os ficheiros estão escritos: 2 espaços, e a terminação de cada um (com
+   ou sem \n no fim). Abrir e gravar sem mexer deixa o ficheiro igual, byte a
+   byte. */
 export function serializar(obj, terminacao = '') { return JSON.stringify(obj, null, 2) + (terminacao || ''); }
 
 /** Dois valores lidos de JSON são o mesmo? null ≡ ausente; sem ligar à ordem das chaves. */
@@ -458,7 +439,6 @@ export function itemNovo(ficheiro, extra = {}) {
     lavagens: { nome: '', categoria: 'Lavagens', inclui: '', duracao: '', preco: '', preco_grande: '', unidade: '', foto: '' },
     promocoes: { titulo: '', tipo: 'desconto', percentagem: '', antes: '', oferta: '', inicio: '', fim: '', condicoes: '' },
     servicos: { id: '', titulo: '', descricao: '', tempo: '', foto: '', legenda_foto: '', alias: [], fotos: [], detalhe: '' },
-    trabalhos: { img: '', cap: '' },
     horario: { dias: [], abre: '', fecha: '' },
     foto: { nome: '', legenda: '' },
   }[ficheiro];
@@ -679,7 +659,6 @@ function identidade(f, lista, item, i) {
   if (f === 'lavagens') v = t('nome');
   else if (f === 'promocoes') v = t('titulo');
   else if (f === 'servicos') v = lista === 'fotos' ? t('nome') : (t('id') ?? t('titulo'));
-  else if (f === 'trabalhos') v = t('img');
   return v ?? `#${i + 1}`;
 }
 /**
@@ -694,7 +673,7 @@ function identidade(f, lista, item, i) {
  */
 export function identidadeDaLista(f, partes) {
   const c = partes.map((p) => (typeof p === 'number' ? '#' : p)).join('.');
-  const campo = { 'lavagens:itens': 'nome', 'promocoes:itens': 'titulo', 'servicos:itens': 'id', 'servicos:itens.#.fotos': 'nome', 'trabalhos:items': 'img' }[`${f}:${c}`];
+  const campo = { 'lavagens:itens': 'nome', 'promocoes:itens': 'titulo', 'servicos:itens': 'id', 'servicos:itens.#.fotos': 'nome' }[`${f}:${c}`];
   if (campo) return (x) => (eObjecto(x) && typeof x[campo] === 'string' ? x[campo] : null);
   if (f === 'site' && c === 'horario') return () => '';
   return null;
@@ -707,12 +686,11 @@ function nomeDoItem(f, item, i) {
   if (f === 'lavagens') return t('nome') || `Serviço n.º ${i + 1}`;
   if (f === 'promocoes') return t('titulo') || `Campanha n.º ${i + 1}`;
   if (f === 'servicos') return t('titulo') || t('id') || `Serviço n.º ${i + 1}`;
-  if (f === 'trabalhos') return t('cap') || `Fotografia n.º ${i + 1}`;
   return `n.º ${i + 1}`;
 }
 const ecraDoItem = (f, item, i) => `${ECRAS[f]} › ${nomeDoItem(f, item, i)}`;
-const ecraDoHead = (f) => `${ECRAS[f]} › ${f === 'trabalhos' ? 'Títulos' : 'Títulos da secção'}`;
-const ecraDaParte = (chave) => `${ECRAS.site} › ${parteDoSite(chave)?.[1] ?? chave}`;
+const ecraDoHead = (f) => `${ECRAS[f]} › Títulos da secção`;
+const ecraDaParte = (chave) => { const [, titulo, , ecra] = parteDoSite(chave) ?? []; return titulo ? `${ecra} › ${titulo}` : ECRAS.site; };
 
 /**
  * O ECRÃ E A CHAVE DE UM CAMPO QUALQUER (os termos procuram em todos):
@@ -732,7 +710,7 @@ function deQuem(f, obj, partes) {
       const lista = partes[k - 1];
       const item = Array.isArray(o) ? o[p] : undefined;
       id.push(`{${identidade(f, lista, item, p)}}`);
-      if (k === 1 && ['itens', 'items'].includes(lista)) {
+      if (k === 1 && lista === 'itens') {
         ecra = ecraDoItem(f, item, p);
         if (f === 'servicos' && eObjecto(item) && typeof item.id === 'string') servico = item.id;
       }
@@ -782,15 +760,12 @@ function conferirTextos(juntar, o, campos, { prefixo, chave, ecra, extra = {} })
    index.html: 'contactos' é o contactos_head do site.json. */
 export const TITULOS_POR_OMISSAO = Object.freeze({ servicos: 'Serviços', promocoes: 'Promoções', lavagens: 'Lavagens', contactos: 'Contactos' });
 
-function conferirHead(juntar, f, h, { campo = 'head', ecra = ecraDoHead(f), chave = 'head', visivel = true, seccao = f } = {}) {
+function conferirHead(juntar, f, h, { campo = 'head', ecra = ecraDoHead(f), chave = 'head', seccao = f } = {}) {
   if (ausente(h)) return;
   if (!eObjecto(h)) { juntar('bloqueia', `${chave}:forma`, ecra, 'Os títulos da secção não têm a forma de sempre: o site não se consegue gerar. Só o Renato o pode corrigir.', { campo }); return; }
   conferirTextos(juntar, h, [['etiqueta', TAMANHOS.etiqueta, 'Etiqueta'], ['titulo', TAMANHOS.tituloSeccao, 'Título'], ['lead', TAMANHOS.lead, 'Subtítulo']], { prefixo: `${campo}.`, chave, ecra });
-  if (visivel && (ausente(h.titulo) || (typeof h.titulo === 'string' && !h.titulo.trim()))) {
-    const omissao = TITULOS_POR_OMISSAO[seccao];
-    juntar('avisa', `${chave}:titulo:vazio`, ecra, omissao
-      ? `O título da secção está vazio: no site aparece «${omissao}» no lugar dele (o nome da secção no menu). Escreva o título que quer.`
-      : 'O título da secção está vazio. Escreva o título que quer.', { campo: `${campo}.titulo` });
+  if (ausente(h.titulo) || (typeof h.titulo === 'string' && !h.titulo.trim())) {
+    juntar('avisa', `${chave}:titulo:vazio`, ecra, `O título da secção está vazio: no site aparece «${TITULOS_POR_OMISSAO[seccao]}» no lugar dele (o nome da secção no menu). Escreva o título que quer.`, { campo: `${campo}.titulo` });
   }
 }
 
@@ -1162,38 +1137,6 @@ export function problemasDoSite(o, { existe = null, listarPasta = null } = {}) {
   return out;
 }
 
-/* --- Fotografias só para o Google (data/trabalhos.json) ----------------------------
-   O prerender.py faz com elas o sitemap das imagens: entra cada fotografia
-   que EXISTE (o caminho tal e qual), com a legenda como título. */
-export function problemasDosTrabalhos(o, { existe = null } = {}) {
-  const f = 'trabalhos';
-  const { out, juntar } = caderno(f);
-  conferirHead(juntar, f, o.head, { visivel: false });
-  if (!ausente(o.items) && !Array.isArray(o.items)) {
-    juntar('bloqueia', 'items:forma', ECRAS[f], 'A lista das fotografias para o Google não tem a forma de sempre: o site não se consegue gerar. Só o Renato a pode corrigir.', { campo: 'items' });
-    return out;
-  }
-  const itens = Array.isArray(o.items) ? o.items : [];
-  if (itens.length > TAMANHOS.itensTrabalhos) juntar('avisa', 'items:muitas', ECRAS[f], `Há ${itens.length} fotografias: no máximo ${TAMANHOS.itensTrabalhos}.`, { campo: 'items' });
-  const vistas = new Set();
-  itens.forEach((x, i) => {
-    const quem = `item:${identidade(f, 'items', x, i)}`;
-    const ecra = ecraDoItem(f, x, i);
-    const campo = (k) => `items.${i}.${k}`;
-    if (!eObjecto(x)) { juntar('bloqueia', `${quem}:forma`, ecra, 'Uma fotografia para o Google não tem a forma de sempre: o site não se consegue gerar. Só o Renato a pode corrigir.', { campo: `items.${i}` }); return; }
-    conferirTextos(juntar, x, [['img', TAMANHOS.caminhoFoto, 'Imagem'], ['cap', TAMANHOS.cap, 'Legenda']], { prefixo: `items.${i}.`, chave: quem, ecra });
-    const img = textoDe(x.img);
-    if (img !== null && !img.trim()) juntar('avisa', `${quem}:sem_imagem`, ecra, 'Esta linha não tem fotografia: fica de fora do Google. Escolha uma, ou tire a linha.', { campo: campo('img') });
-    else if (img && existe && !existe(noRepositorio(img))) juntar('avisa', `${quem}:falta`, ecra, 'Esta fotografia já não existe na biblioteca: fica de fora do Google. Escolha outra, ou tire a linha.', { campo: campo('img') });
-    if (img && img.trim()) {
-      if (vistas.has(noRepositorio(img))) juntar('avisa', `${quem}:repetida`, ecra, 'Esta fotografia já está na lista.', { campo: campo('img') });
-      vistas.add(noRepositorio(img));
-    }
-    if (textoDe(x.cap) !== null && !limpo(x.cap) && img && img.trim()) juntar('avisa', `${quem}:sem_legenda`, ecra, 'Sem legenda, o Google não sabe o que a fotografia mostra: diga o que se vê (que carro, que serviço).', { campo: campo('cap'), lembrete: true });
-  });
-  return out;
-}
-
 /* --- Os termos, em todos os textos de um ficheiro -------------------------------------- */
 export function termosDoFicheiro(f, obj) {
   const { out, juntar } = caderno(f);
@@ -1211,7 +1154,7 @@ export function termosDoFicheiro(f, obj) {
   return out;
 }
 
-const PROBLEMAS_DE = { lavagens: problemasDasLavagens, promocoes: problemasDasPromocoes, servicos: problemasDosServicos, site: problemasDoSite, trabalhos: problemasDosTrabalhos };
+const PROBLEMAS_DE = { lavagens: problemasDasLavagens, promocoes: problemasDasPromocoes, servicos: problemasDosServicos, site: problemasDoSite };
 
 /**
  * OS PROBLEMAS DOS DADOS (ver o cabeçalho: dados e opcoes).
@@ -1235,8 +1178,8 @@ export function problemas(dados, { existe = null, hoje = hojeEmLisboa(), listarP
 
 /**
  * TODOS OS CAMPOS DE FOTOGRAFIA DOS DADOS: [{ f, campo, valor, pasta, ecra, servico? }]
- * `pasta`: 'trabalhos' | 'lavagens' (como o site a resolve), 'cartao' (o
- * og.py) ou 'exacta' (o sitemap das imagens: o caminho tal e qual).
+ * `pasta`: 'trabalhos' | 'lavagens' (como o site a resolve) ou 'cartao' (o
+ * og.py).
  */
 export function fotografiasDosDados(dados) {
   const out = [];
@@ -1257,27 +1200,6 @@ export function fotografiasDosDados(dados) {
     if (eObjecto(site.faixa)) juntar('site', 'faixa.foto', site.faixa.foto, 'trabalhos', ecraDaParte('faixa'));
     if (eObjecto(site.og)) juntar('site', 'og.foto', site.og.foto, 'cartao', ecraDaParte('og'));
   }
-  const trab = ler('trabalhos');
-  (Array.isArray(trab?.items) ? trab.items : []).forEach((x, i) => { if (eObjecto(x)) juntar('trabalhos', `items.${i}.img`, x.img, 'exacta', ecraDoItem('trabalhos', x, i)); });
-  return out;
-}
-
-/**
- * ONDE UM ORIGINAL DA BIBLIOTECA É USADO: os campos dos dados que o servem (pelo
- * caminho, ou pelo nome base — o site procura as variantes pelo nome), as
- * partes fixas do index.html (`fixas`: fotografiasFixas) e o código do site
- * (FOTOGRAFIAS_DO_CODIGO). → [{ ecra, campo?, f?, servico? }] ([] = sem uso)
- */
-export function usosDe(original, usados, fixas = new Set()) {
-  const c = noRepositorio(original);
-  const base = baseDaFoto(c);
-  const out = [];
-  for (const u of usados) {
-    const v = noRepositorio(u.valor);
-    if (v === c || (base && baseDaFoto(v) === base)) out.push({ ecra: u.ecra, campo: u.campo, f: u.f, ...(u.servico !== undefined ? { servico: u.servico } : {}) });
-  }
-  if (base && fixas.has(base)) out.push({ ecra: 'Uma parte fixa da página (o mapa)' });
-  if (base && FOTOGRAFIAS_DO_CODIGO.includes(base)) out.push({ ecra: 'O cartão de partilha (quando a fotografia dele falta)' });
   return out;
 }
 

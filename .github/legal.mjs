@@ -154,7 +154,7 @@ export function avisosDosDados(site, lavagens) {
     email: c.email,
     telefone: c.telefone,
     sociedade: sociedade ? { sede: [c.morada_linha1, c.morada_linha2].filter(Boolean).join(', '), conservatoria: L.conservatoria, matricula: L.matricula, capital: L.capital_social } : undefined,
-  }, { modo: 'avisar', ecra: { '*': 'Página › Dados legais', email: 'Página › Contactos', morada: 'Página › Contactos', telefone: 'Página › Contactos' } });
+  }, { modo: 'avisar', ecra: { '*': 'Contactos e dados › Dados legais', email: 'Contactos e dados › Contactos', morada: 'Contactos e dados › Contactos', telefone: 'Contactos e dados › Contactos' } });
   for (const p of r.problemas) avisos.push(`Identificação (DL 7/2004, art. 10.º) — ${p.mensagem}`);
   for (const x of Array.isArray(lavagens?.itens) ? lavagens.itens : []) {
     if (!x || typeof x !== 'object' || typeof x.nome !== 'string' || !x.nome.trim()) continue;
