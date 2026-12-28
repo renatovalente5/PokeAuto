@@ -90,7 +90,7 @@ REGRAS = [
      r'biodegrad[áa]vel|verde\b|100%\s*natural)\b',
      'alegação ambiental genérica',
      'A Diretiva (UE) 2024/825 proíbe estas alegações sem prova a partir de '
-     '27-09-2026. Dizer o que se faz em concreto, não adjectivar.'),
+     '27-09-2026. Dizer o que se faz em concreto, sem adjetivos.'),
 
     # --- superlativos sem prova (prática comercial enganosa, DL 57/2008) ---
     # Só superlativos SOBRE A EMPRESA. "O seu carro merece o melhor cuidado" é
@@ -111,7 +111,7 @@ REGRAS = [
      r'de\s+lit[íi]gios(\s+em\s+linha)?',
      'plataforma ODR europeia',
      'Foi desligada e revogada em 20-07-2025 pelo Reg. (UE) 2024/3228. '
-     'A entidade correcta para São João da Madeira é o CICAP.'),
+     'A entidade certa para São João da Madeira é o CICAP.'),
     (r'Centro\s+de\s+Arbitragem\s+do\s+Sector\s+Autom[óo]vel|\bCASA\s*[-–—]\s*Centro',
      'CASA (Centro de Arbitragem do Sector Automóvel)',
      'Foi extinta em 10-01-2024. A entidade competente é o CICAP.'),
