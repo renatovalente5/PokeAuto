@@ -697,7 +697,7 @@ def construir_jsonld(raiz):
                 'A forma jurídica está como "sociedade" mas faltam: %s. O artigo 171.º '
                 'do Código das Sociedades Comerciais obriga a publicar estes dados nos '
                 'sítios na Internet — não é opcional. Preencher no backoffice '
-                '(Geral → Dados legais) ou, se for empresário em nome individual, '
+                '(Contactos e dados › Dados legais) ou, se for empresário em nome individual, '
                 'mudar a forma jurídica.' % ', '.join(faltam))
 
     linha2 = (c.get('morada_linha2') or '').strip()
@@ -705,7 +705,7 @@ def construir_jsonld(raiz):
     if not m_cp:
         raise ValueError(
             'contactos.morada_linha2 = %r não está no formato "3700-169 São João da '
-            'Madeira". Corrigir no backoffice (Geral → Contactos).' % linha2)
+            'Madeira". Corrigir no backoffice (Contactos e dados › Contactos).' % linha2)
     codigo_postal, localidade = m_cp.group(1), m_cp.group(2).strip()
 
     horario = []
@@ -764,8 +764,11 @@ def construir_jsonld(raiz):
             ],
         },
     }
-    if L.get('nif'):
-        negocio['vatID'] = 'PT' + str(L['nif']).replace('PT', '').strip()
+    # o número de quem está à frente do negócio: o NIPC de uma sociedade, e não
+    # o NIF que ficou de quando era de um empresário em nome individual
+    numero = L.get('nipc') if L.get('forma_juridica') == 'sociedade' else L.get('nif')
+    if numero:
+        negocio['vatID'] = 'PT' + str(numero).replace('PT', '').strip()
     if c.get('email'):
         negocio['email'] = c['email']
     if horario:

@@ -1122,8 +1122,8 @@ export function problemasDoSite(o, { existe = null, listarPasta = null } = {}) {
          171.º); um número rebenta. */
       for (const [k, nome] of Object.entries(CAMPOS_SOCIEDADE)) {
         const v = L[k];
-        if (!ausente(v) && v !== '' && typeof v !== 'string') juntar('bloqueia', `legal:${k}:tipo`, ecra, `O ${nome} não está escrito como texto: o site não se consegue gerar. Escreva-o outra vez.`, { campo: `legal.${k}` });
-        else if (!stripPy(typeof v === 'string' ? v : '')) juntar('bloqueia', `legal:${k}:vazio`, ecra, `Numa sociedade, a lei obriga a mostrar o ${nome} no site (Código das Sociedades Comerciais, art. 171.º). Escreva-o, ou mude a forma jurídica.`, { campo: `legal.${k}` });
+        if (!ausente(v) && v !== '' && typeof v !== 'string') juntar('bloqueia', `legal:${k}:tipo`, ecra, `Este dado não está escrito como texto, e o site não se consegue gerar: ${nome}. Escreva-o outra vez.`, { campo: `legal.${k}` });
+        else if (!stripPy(typeof v === 'string' ? v : '')) juntar('bloqueia', `legal:${k}:vazio`, ecra, `Numa sociedade, este dado é obrigatório no site (Código das Sociedades Comerciais, art. 171.º): ${nome}. Escreva-o, ou mude a forma jurídica.`, { campo: `legal.${k}` });
       }
       if (limpo(L.nipc) && !nifValido(limpo(L.nipc))) juntar('avisa', 'legal:nipc:invalido', ecra, 'O NIPC não é válido: o último algarismo não bate certo com os outros. Veja-o na certidão permanente.', { campo: 'legal.nipc' });
       if (textoDe(L.nome_titular) !== null && !limpo(L.nome_titular)) juntar('avisa', 'legal:nome_titular:vazio', ecra, 'Numa sociedade, escreva a firma (o nome completo da sociedade): sem ela o site escreve «[firma por confirmar]».', { campo: 'legal.nome_titular' });

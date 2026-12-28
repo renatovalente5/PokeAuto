@@ -391,6 +391,25 @@ finally:
 certo(not os.path.exists(os.path.join(RAIZ_SITE, 'data', 'trabalhos.json')), 'a lista à parte (data/trabalhos.json) já não existe')
 
 
+grupo('prerender.py: o número que o Google lê é o da forma jurídica de agora')
+
+SOCIEDADE = {'forma_juridica': 'sociedade', 'nif': '123456789', 'nipc': '500000000', 'conservatoria': 'Aveiro', 'matricula': '500000000', 'capital_social': '5.000 €'}
+d = tempfile.mkdtemp(prefix='pokeauto-legal-')
+try:
+    os.makedirs(os.path.join(d, 'data'))
+    with open(os.path.join(d, 'data', 'servicos.json'), 'w', encoding='utf-8') as f:
+        json.dump({'itens': []}, f)
+    numeros = []
+    for legal in (SOCIEDADE, dict(SOCIEDADE, forma_juridica='eni')):
+        with open(os.path.join(d, 'data', 'site.json'), 'w', encoding='utf-8') as f:
+            json.dump({'contactos': {'telefone_intl': '351912345678', 'morada_linha2': '3700-000 São João da Madeira'}, 'legal': legal}, f, ensure_ascii=False)
+        grafo = prerender.construir_jsonld(d)
+        numeros.append([n for n in ('PT123456789', 'PT500000000') if n in grafo])
+    certo(numeros == [['PT500000000'], ['PT123456789']], 'numa sociedade, o NIPC (e não o NIF que ficou de antes); num empresário em nome individual, o NIF', numeros)
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+
+
 grupo('prerender.py: o servidor do pré-render aguenta a rajada de pedidos de uma página')
 
 # O Chrome abre uma ligação por ficheiro, todas ao mesmo tempo. O socketserver escuta com uma fila de 5, e no macOS
