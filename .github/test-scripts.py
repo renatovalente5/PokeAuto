@@ -231,6 +231,7 @@ grupo('prerender.py: um texto apagado dos títulos de uma secção não fica no 
 
 sys.path.insert(0, SCRIPTS)
 import prerender  # noqa: E402  (só a biblioteca-padrão: o Chrome não arranca)
+import html_sao  # noqa: E402
 
 HTML = '''<section class="seccao" id="servicos" aria-labelledby="servicos-t">
   <div class="cabeca">
@@ -406,6 +407,31 @@ try:
         grafo = prerender.construir_jsonld(d)
         numeros.append([n for n in ('PT123456789', 'PT500000000') if n in grafo])
     certo(numeros == [['PT500000000'], ['PT123456789']], 'numa sociedade, o NIPC (e não o NIF que ficou de antes); num empresário em nome individual, o NIF', numeros)
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+
+
+grupo('prerender.py: um texto do dono com sinais de HTML não estraga a página, nem trava a publicação seguinte')
+
+# Uma seta feita com hífenes («por fora --> por dentro») ia inteira para o bloco do Google, e na publicação a seguir o
+# html_sao.py via um «fecha comentário» sem nenhum aberto e parava: nem emendando o texto se saía de lá, porque ele
+# confere a página que já está gravada, antes de se gerar a nova.
+TEXTO = 'Por fora --> por dentro </script><!-- fim'
+d = tempfile.mkdtemp(prefix='pokeauto-sinais-')
+try:
+    os.makedirs(os.path.join(d, 'data'))
+    with open(os.path.join(d, 'data', 'servicos.json'), 'w', encoding='utf-8') as f:
+        json.dump({'itens': [{'id': 'mecanica', 'titulo': 'Mecânica', 'descricao': TEXTO, 'alias': [], 'fotos': []}]}, f, ensure_ascii=False)
+    with open(os.path.join(d, 'data', 'site.json'), 'w', encoding='utf-8') as f:
+        json.dump({'contactos': {'telefone_intl': '+351912345678', 'morada_linha2': '3700-000 São João da Madeira'}, 'legal': {'forma_juridica': 'eni'}, 'seo': {'descricao': TEXTO}}, f, ensure_ascii=False)
+    grafo = prerender.construir_jsonld(d)
+    corpo = grafo[grafo.index('>') + 1:grafo.rindex('</script>')]
+    certo('<' not in corpo and '>' not in corpo and TEXTO in json.dumps(json.loads(corpo), ensure_ascii=False),
+          'o bloco do Google lê-se inteiro, com o texto como foi escrito, e sem «<» nem «>» à solta', corpo[:200])
+    pagina = os.path.join(d, 'index.html')
+    with open(pagina, 'w', encoding='utf-8') as f:
+        f.write('<!doctype html><title>Ensaio</title>\n' + grafo + '\n')
+    certo(not html_sao.verificar(pagina), 'e o html_sao.py deixa passar a página na publicação seguinte')
 finally:
     shutil.rmtree(d, ignore_errors=True)
 

@@ -801,9 +801,11 @@ def construir_jsonld(raiz):
     # de ficar FORA dele. JSON não admite comentários, e um marcador lá dentro faz
     # o JSON.parse do Google falhar e ignorar o grafo inteiro.
     # Um «<» de um texto do dono («</script>», «<!--») fechava ou comentava o
-    # bloco a meio: em JSON escreve-se \u003c, que se lê igual.
+    # bloco a meio: em JSON escreve-se \u003c, que se lê igual. E um «-->» (uma
+    # seta feita com hífenes) ficava solto na página, e o html_sao.py travava
+    # todas as publicações a seguir: o «>» escreve-se \u003e.
     return ('<script type="application/ld+json">\n'
-            + _json.dumps(grafo, ensure_ascii=False, indent=2).replace('<', '\\u003c')
+            + _json.dumps(grafo, ensure_ascii=False, indent=2).replace('<', '\\u003c').replace('>', '\\u003e')
             + '\n  </script>')
 
 def main():
